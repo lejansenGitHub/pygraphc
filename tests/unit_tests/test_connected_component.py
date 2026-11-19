@@ -164,3 +164,14 @@ def test_connected_component_is_right_for_a_large_a_small_and_a_singleton_member
     assert graph.connected_component(60) == large
     assert graph.connected_component(152) == small
     assert graph.connected_component(199) == {199}
+
+
+def test_connected_components_come_in_order_of_their_first_node_when_the_root_lies_later():
+    """Union by rank roots {2, 5, 6, 7} at 5, after its first node 2: the component is still
+    numbered at node 2, the root's slot carrying the number until the root's own turn."""
+    # --- Input ---
+    #  0 -- 1    2 -- 7 -- 5 -- 6 (5-6 and 5-7 united first)    3    4
+    graph = Graph(list(range(8)), [(5, 6), (5, 7), (2, 7), (0, 1)])
+
+    # --- Assert ---
+    assert list(graph.connected_components()) == [{0, 1}, {2, 5, 6, 7}, {3}, {4}]

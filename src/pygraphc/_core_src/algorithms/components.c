@@ -8,6 +8,8 @@
  * has_multi_terminal_edges, every edge with other than two terminals also joins its
  * active terminals (terminal_is_active). The function is instantiated for both values
  * of has_multi_terminal_edges, so graphs of two-terminal edges run the loop as before.
+ * The labels are their own scratch: a root's slot holds its component's id from the
+ * component's first node on, which comes before the root or is the root.
  */
 static inline __attribute__((always_inline)) int components_of(
     int node_count, EdgeList *edges, const uint8_t *two_terminal_edge_mask, const uint8_t *node_mask,
@@ -34,23 +36,20 @@ static inline __attribute__((always_inline)) int components_of(
         }
     }
 
-    /* labels + component_id_by_root in one allocation */
-    int *buffer = (int *)malloc(2 * (size_t)node_count * sizeof(int));
-    if (!buffer) {
+    int *labels = (int *)malloc((size_t)(node_count > 0 ? node_count : 1) * sizeof(int));
+    if (!labels) {
         union_find_free(&union_find);
         PyErr_NoMemory();
         return -1;
     }
-    components->labels = buffer;
-    int *component_id_by_root = buffer + node_count;
-    memset(component_id_by_root, -1, (size_t)node_count * sizeof(int));
+    components->labels = labels;
+    memset(labels, -1, (size_t)node_count * sizeof(int));
 
     int component_count = 0;
     for (int node = 0; node < node_count; node++) {
         int root = union_find_find(&union_find, node);
-        if (component_id_by_root[root] == -1)
-            component_id_by_root[root] = component_count++;
-        components->labels[node] = component_id_by_root[root];
+        if (labels[root] < 0) labels[root] = component_count++;
+        if (root != node) labels[node] = labels[root];
     }
     components->component_count = component_count;
 
