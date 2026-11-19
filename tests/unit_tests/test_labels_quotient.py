@@ -62,6 +62,18 @@ def test_component_labels_are_the_smallest_node_index_of_each_component():
     assert labels_of(graph) == [0, 0, 0, 3, 3, 5]
 
 
+def test_component_labels_name_the_smallest_node_when_the_root_lies_later():
+    """Union by rank roots {2, 5, 6, 7} at 5, after its smallest node 2: the label is still 2,
+    the root's slot carrying it from node 2 on; masked node 3 is -1 and joins nothing."""
+    # --- Input ---
+    #  0 -- 1    2 -- 7 -- 5 -- 6 (5-6 and 5-7 united first)    3 (masked) -- 4
+    graph = Graph(list(range(8)), [(5, 6), (5, 7), (2, 7), (0, 1), (3, 4)])
+
+    # --- Assert ---
+    assert labels_of(graph) == [0, 0, 2, 3, 3, 2, 2, 2]
+    assert labels_of(graph.without_nodes([3])) == [0, 0, 2, -1, 4, 2, 2, 2]
+
+
 def test_component_labels_return_an_int32_view_with_one_entry_per_node():
     """Callers index the result by node position and hand it to array or numpy,
     so it must be an int32 view of exactly node_count entries."""

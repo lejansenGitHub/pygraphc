@@ -2,19 +2,6 @@
 #include "labels.h"
 #include "terminals.h"
 
-int smallest_node_labels(const ComponentResult *components, int node_count, const uint8_t *node_mask, int32_t *labels) {
-    int *smallest_index = (int *)malloc((size_t)(components->component_count > 0 ? components->component_count : 1) * sizeof(int));
-    if (!smallest_index) { PyErr_NoMemory(); return -1; }
-    memset(smallest_index, -1, (size_t)components->component_count * sizeof(int));
-    for (int node = 0; node < node_count; node++) {
-        int component = components->labels[node];
-        if (smallest_index[component] == -1) smallest_index[component] = node;
-        labels[node] = (node_mask && node_mask[node]) ? -1 : (int32_t)smallest_index[component];
-    }
-    free(smallest_index);
-    return 0;
-}
-
 void split_quotient_edges(const EdgeList *edges, const int32_t *labels, const uint8_t *edge_mask, int32_t *from_labels,
                           int32_t *to_labels, int32_t *crossing_edges, int32_t *internal_edges, Py_ssize_t *crossing_count,
                           Py_ssize_t *internal_count) {

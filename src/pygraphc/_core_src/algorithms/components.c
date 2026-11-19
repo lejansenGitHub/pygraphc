@@ -3,25 +3,21 @@
 #include "union_find.h"
 
 /*
- * Union-find over the edges and sequential component ids per node. Two-terminal
- * edges are unioned from the edge list under two_terminal_edge_mask; with
- * has_multi_terminal_edges, every edge with other than two terminals also joins its
- * active terminals (terminal_is_active). The function is instantiated for both values
- * of has_multi_terminal_edges, so graphs of two-terminal edges run the loop as before.
- * The labels are their own scratch: a root's slot holds its component's id from the
- * component's first node on, which comes before the root or is the root.
+ * Union-find over the edges. Two-terminal edges are unioned from the edge list under
+ * two_terminal_edge_mask; with has_multi_terminal_edges, every edge with other than two
+ * terminals also joins its active terminals (terminal_is_active). The function is
+ * instantiated for both values of has_multi_terminal_edges, so graphs of two-terminal
+ * edges run the loop as before.
  */
-static inline __attribute__((always_inline)) int components_of(
-    int node_count, EdgeList *edges, const uint8_t *two_terminal_edge_mask, const uint8_t *node_mask,
-    const TerminalList *terminals, const uint8_t *edge_mask, const uint8_t *terminal_mask, ComponentResult *components,
+static inline __attribute__((always_inline)) void unite_components(
+    UnionFind *union_find, EdgeList *edges, const uint8_t *two_terminal_edge_mask, const uint8_t *node_mask,
+    const TerminalList *terminals, const uint8_t *edge_mask, const uint8_t *terminal_mask,
     const int has_multi_terminal_edges) {
-    UnionFind union_find;
-    if (union_find_init(&union_find, node_count) < 0) { PyErr_NoMemory(); return -1; }
     for (Py_ssize_t edge_index = 0; edge_index < edges->edge_count; edge_index++) {
         if (two_terminal_edge_mask && two_terminal_edge_mask[edge_index]) continue;
         int first_node = EDGE_FIRST_ENDPOINT(edges, edge_index), second_node = EDGE_SECOND_ENDPOINT(edges, edge_index);
         if (node_mask && (node_mask[first_node] || node_mask[second_node])) continue;
-        union_find_union(&union_find, first_node, second_node);
+        union_find_union(union_find, first_node, second_node);
     }
     if (has_multi_terminal_edges) {
         for (Py_ssize_t edge = 0; edge < edges->edge_count; edge++) {
@@ -31,10 +27,25 @@ static inline __attribute__((always_inline)) int components_of(
             for (int terminal = first_terminal; terminal < end_terminal; terminal++) {
                 if (!terminal_is_active(terminals, (int)edge, terminal, edge_mask, terminal_mask, node_mask)) continue;
                 if (first_active_node < 0) first_active_node = terminals->terminal_nodes[terminal];
-                else union_find_union(&union_find, first_active_node, terminals->terminal_nodes[terminal]);
+                else union_find_union(union_find, first_active_node, terminals->terminal_nodes[terminal]);
             }
         }
     }
+}
+
+/*
+ * Sequential component ids per node, in order of each component's first node. The labels
+ * are their own scratch: a root's slot holds its component's id from the component's first
+ * node on, which comes before the root or is the root.
+ */
+static inline __attribute__((always_inline)) int components_of(
+    int node_count, EdgeList *edges, const uint8_t *two_terminal_edge_mask, const uint8_t *node_mask,
+    const TerminalList *terminals, const uint8_t *edge_mask, const uint8_t *terminal_mask, ComponentResult *components,
+    const int has_multi_terminal_edges) {
+    UnionFind union_find;
+    if (union_find_init(&union_find, node_count) < 0) { PyErr_NoMemory(); return -1; }
+    unite_components(&union_find, edges, two_terminal_edge_mask, node_mask, terminals, edge_mask, terminal_mask,
+                     has_multi_terminal_edges);
 
     int *labels = (int *)malloc((size_t)(node_count > 0 ? node_count : 1) * sizeof(int));
     if (!labels) {
@@ -78,6 +89,29 @@ int compute_graph_components(GraphContext *graph, const uint8_t *edge_mask, cons
         ? components_of(node_count, edges, traversal_edge_mask, node_mask, graph->terminals, edge_mask, terminal_mask->terminals,
                         components, 1)
         : components_of(node_count, edges, traversal_edge_mask, node_mask, NULL, NULL, NULL, components, 0);
+}
+
+int compute_graph_component_roots(GraphContext *graph, const uint8_t *edge_mask, const TerminalMask *terminal_mask,
+                                  const uint8_t *node_mask, int32_t *roots) {
+    int node_count = graph->node_ids.node_count;
+    EdgeList *edges = &graph->node_ids.edges;
+    const uint8_t *traversal_edge_mask = two_terminal_edge_mask(terminal_mask, edge_mask);
+    UnionFind union_find;
+    if (union_find_init(&union_find, node_count) < 0) { PyErr_NoMemory(); return -1; }
+    if (graph->terminals)
+        unite_components(&union_find, edges, traversal_edge_mask, node_mask, graph->terminals, edge_mask,
+                         terminal_mask->terminals, 1);
+    else
+        unite_components(&union_find, edges, traversal_edge_mask, node_mask, NULL, NULL, NULL, 0);
+
+    memset(roots, -1, (size_t)node_count * sizeof(int32_t));
+    for (int node = 0; node < node_count; node++) {
+        int root = union_find_find(&union_find, node);
+        if (roots[root] < 0) roots[root] = node;
+        roots[node] = (node_mask && node_mask[node]) ? -1 : roots[root];
+    }
+    union_find_free(&union_find);
+    return 0;
 }
 
 /* ── Strongly connected components (iterative Tarjan's, directed CSR) ── */

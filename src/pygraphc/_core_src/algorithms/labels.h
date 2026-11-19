@@ -5,15 +5,6 @@
 #include "components.h"
 
 /*
- * labels[node] is the smallest node index of its component, -1 for a masked node.
- * Component ids of compute_graph_components are numbered in order of first
- * appearance while scanning node indices upwards, so the first index carrying an
- * id is the smallest of its component. Returns 0, or -1 with MemoryError set.
- */
-PYGRAPHC_INTERNAL int smallest_node_labels(const ComponentResult *components, int node_count, const uint8_t *node_mask,
-                                           int32_t *labels);
-
-/*
  * One pass over the edges in index order: an unmasked edge whose endpoints carry
  * different labels is crossing (its two labels and its index into the three
  * crossing arrays), one whose endpoints carry the same label is internal. Edges at

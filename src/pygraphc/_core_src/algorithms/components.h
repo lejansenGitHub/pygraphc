@@ -28,6 +28,15 @@ PYGRAPHC_INTERNAL int compute_graph_components(GraphContext *graph, const uint8_
                                                const TerminalMask *terminal_mask, const uint8_t *node_mask,
                                                ComponentResult *components);
 
+/*
+ * The smallest node of each node's component under the masks, -1 for a masked node, into
+ * roots (node_count int32s), which serve as their own scratch: a root's slot holds its
+ * component's first node from that node on. Returns 0, or -1 with MemoryError set.
+ */
+PYGRAPHC_INTERNAL int compute_graph_component_roots(GraphContext *graph, const uint8_t *edge_mask,
+                                                    const TerminalMask *terminal_mask, const uint8_t *node_mask,
+                                                    int32_t *roots);
+
 static inline int compute_components(int node_count, EdgeList *edges, ComponentResult *components) {
     return compute_components_masked(node_count, edges, NULL, NULL, components);
 }

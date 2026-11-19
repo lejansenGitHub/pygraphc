@@ -29,18 +29,14 @@ PyObject *py_component_labels_ctx(PyObject *self, PyObject *args) {
     PyObject *result = PyBytes_FromStringAndSize(NULL, (Py_ssize_t)node_count * (Py_ssize_t)sizeof(int32_t));
     if (!result || node_count == 0) { release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); return result; }
 
-    ComponentResult components;
     TerminalMask terminal_mask;
     if (parse_terminal_mask(graph, terminal_mask_obj, edge_mask, &terminal_mask) < 0) {
         Py_DECREF(result); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); return NULL;
     }
-    int status = compute_graph_components(graph, edge_mask, &terminal_mask, node_mask, &components);
+    int status = compute_graph_component_roots(graph, edge_mask, &terminal_mask, node_mask,
+                                               (int32_t *)PyBytes_AS_STRING(result));
     release_terminal_mask(&terminal_mask);
     release_mask(&edge_mask_buffer);
-    if (status == 0) {
-        status = smallest_node_labels(&components, node_count, node_mask, (int32_t *)PyBytes_AS_STRING(result));
-        free(components.labels);
-    }
     release_mask(&node_mask_buffer);
     if (status < 0) { Py_DECREF(result); return NULL; }
     return result;
