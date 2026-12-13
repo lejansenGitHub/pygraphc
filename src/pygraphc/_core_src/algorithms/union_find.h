@@ -37,9 +37,12 @@ static inline void union_find_union(UnionFind *union_find, int first_node, int s
     first_node = union_find_find(union_find, first_node);
     second_node = union_find_find(union_find, second_node);
     if (first_node == second_node) return;
-    if (union_find->rank[first_node] < union_find->rank[second_node]) { int swap = first_node; first_node = second_node; second_node = swap; }
-    union_find->parent[second_node] = first_node;
-    if (union_find->rank[first_node] == union_find->rank[second_node]) union_find->rank[first_node]++;
+    /* Branch-free: which root wins depends on the data, so a branch here mispredicts often. */
+    int first_rank = union_find->rank[first_node], second_rank = union_find->rank[second_node];
+    int second_wins = first_rank < second_rank;
+    int winner = second_wins ? second_node : first_node, loser = second_wins ? first_node : second_node;
+    union_find->parent[loser] = winner;
+    union_find->rank[winner] += first_rank == second_rank;
 }
 
 #endif
