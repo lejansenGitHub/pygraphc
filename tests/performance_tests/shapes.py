@@ -40,6 +40,12 @@ def lattice(node_count: int) -> tuple[list[int], Edges]:
     return list(range(width * width)), edges
 
 
+def two_hubs(node_count: int) -> tuple[list[int], Edges]:
+    """Hubs 0 and 1 joined by (n - 2) two-paths through one middle node each: the complete bipartite graph K2,n-2."""
+    middles = range(2, node_count)
+    return list(range(node_count)), [edge for middle in middles for edge in ((0, middle), (middle, 1))]
+
+
 def sparse_random(node_count: int, edges_per_node: float = 1.5, seed: int = 0) -> tuple[list[int], Edges]:
     """A spanning path plus random chords: one giant component, low average degree."""
     rng = random.Random(seed)

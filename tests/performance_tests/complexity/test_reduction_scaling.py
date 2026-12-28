@@ -35,12 +35,6 @@ from pygraphc.reduction import (
 pytestmark = pytest.mark.performance
 
 
-def _two_hubs(node_count: int) -> tuple[list[int], list[tuple[int, int]]]:
-    """Hubs 0 and 1 joined by (n - 2) two-paths through one middle node each."""
-    middles = range(2, node_count)
-    return list(range(node_count)), [edge for middle in middles for edge in ((0, middle), (middle, 1))]
-
-
 def _ladder(node_count: int) -> MultiGraph[int]:
     """A path 1 - 2 - ... - (n - 1) with an edge from every node of it to 0; with 0 and 1 preserved, it reduces from
     the far end only, one rung after the other."""
@@ -53,7 +47,7 @@ SHAPES: dict[str, Callable[[int], tuple[list[int], list[tuple[int, int]]]]] = {
     "tree_with_chords": shapes.tree_with_chords,
     "path": shapes.path,
     "star": shapes.star,
-    "two_hubs": _two_hubs,
+    "two_hubs": shapes.two_hubs,
     "lattice": shapes.lattice,
 }
 
