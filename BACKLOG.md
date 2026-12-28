@@ -57,6 +57,17 @@ caller runs into the gap, checked against the code of that day, and removed by t
 - **Possible shape:** the chains of a whole tree in one call, or the spanned nodes as an argument to reuse.
 - **Checked:** 2026-12-28, c35f4db.
 
+### 2-core with the order in which the rest was peeled
+
+- **Missing:** removing nodes with one edge until none is left, naming for each removed edge the node it hung on, and
+  leaving the cycles. `reduce` needs one preserved node per component up front and removes components without one, so a
+  caller has to find a node on a cycle first.
+- **Example:** edges `(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (3, 5)`: the core is the triangle; peeled are `(3, 4)` at
+  3, `(3, 5)` at 3, then `(2, 3)` at 2. A self-loop counts as a cycle and stays.
+- **Needed for:** handling the tree parts of a graph apart from its cycles and putting them back in reverse order.
+- **Until then:** a queue over degree counts in Python, about 20 lines, linear.
+- **Checked:** 2026-12-28, b5fd1de.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
