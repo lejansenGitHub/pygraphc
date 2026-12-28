@@ -1,0 +1,60 @@
+# Backlog
+
+Operations a caller needed and pygraphc did not offer. An entry is a finding, not a promise: whether to extend the
+library is decided per entry.
+
+Each entry says what is missing, what it is needed for, and what the caller does until then. An entry is added when a
+caller runs into the gap, checked against the code of that day, and removed by the pull request that closes it.
+
+## Needed today (a caller works around it)
+
+### Spanning forest with edge indices and signed fundamental loops
+
+- **Missing:** a spanning forest as edge indices, and the loop each remaining edge closes as edge indices with a sign
+  for the direction the edge is passed in. `cycle_basis` lists nodes, which does not tell parallel edges apart.
+- **Needed for:** a cycle matrix of a multigraph.
+- **Until then:** the caller builds a breadth-first forest in Python.
+- **Checked:** 2026-12-28, c35f4db.
+
+### `two_edge_connected_components` on a `GraphView`
+
+- **Missing:** the method exists on `Graph` and as a function, not on a view with masks.
+- **Needed for:** several analyses on masked variants of one graph without building it again; at 225,000 edges the
+  build cost far more than the algorithm.
+- **Until then:** the caller builds a second graph.
+- **Checked:** 2026-12-28, c35f4db.
+
+## Needed for planned work
+
+These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
+
+### Planarity test with an embedding
+
+- **Missing:** a linear-time planarity test that returns the cyclic order of the edge ends at every node (a rotation
+  system) for a multigraph with parallel edges and self-loops.
+- **Needed for:** the faces of a planar graph; adding the edges of a non-planar one by shortest paths in the dual.
+- **Until then:** the `planarity` package from PyPI, in a prototype only.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Faces and dual graph of an embedding
+
+- **Missing:** the faces of a rotation system as closed walks of edge ends, and the dual graph with the edge indices
+  kept.
+- **Needed for:** the flow network that minimises bends, and crossings as path lengths in the dual.
+- **Until then:** Python code in the prototype.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Minimum-cost flow
+
+- **Missing:** a minimum-cost flow with integer capacities and costs on sparse graphs.
+- **Needed for:** the minimum number of bends of an orthogonal drawing for a fixed embedding.
+- **Until then:** OR-Tools, in a prototype only.
+- **Checked:** 2026-12-28, c35f4db.
+
+## Under evaluation
+
+Not known to be needed yet.
+
+- **Triconnected components (SPQR tree):** the series-parallel reduction leaves parts joined at a pair of nodes in one
+  piece; the tree would split them. Open whether real graphs have enough such parts.
+- **Community detection or modular decomposition:** grouping the nodes of a directed graph into modules.
