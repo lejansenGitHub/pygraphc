@@ -217,6 +217,13 @@ def cycle_basis_ctx(
     terminal_mask: _Mask | None = None,
     /,
 ) -> list[list[_NodeIdT]]: ...
+def planar_embedding_ctx(
+    capsule: GraphCapsule[int],
+    edge_mask: _Mask | None = None,
+    node_mask: _Mask | None = None,
+    terminal_mask: _Mask | None = None,
+    /,
+) -> tuple[bytes, bytes] | None: ...
 def dag_longest_path_ctx(
     capsule: GraphCapsule[_NodeIdT],
     weights: Sequence[float] | None = None,

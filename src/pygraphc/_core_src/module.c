@@ -117,6 +117,11 @@ static PyMethodDef methods[] = {
     {"dag_longest_path_ctx", py_dag_longest_path_ctx, METH_VARARGS,
      "dag_longest_path_ctx(capsule[, weights, edge_mask, node_mask]) -> list[NodeId]\n\n"
      "Longest path in a directed acyclic graph."},
+    {"planar_embedding_ctx", py_planar_embedding_ctx, METH_VARARGS,
+     "planar_embedding_ctx(capsule[, edge_mask, node_mask, terminal_mask]) -> (start_terminals, next_terminals) or None\n\n"
+     "Cyclic order of the terminals around every node of a planar drawing, None when the graph is not planar:\n"
+     "int32 per node index, one terminal at the node, and int32 per terminal, the next one around its node.\n"
+     "Edge e has terminals 2e and 2e + 1; -1 marks a node without an edge and an edge that is left out."},
     {"component_labels_ctx", py_component_labels_ctx, METH_VARARGS,
      "component_labels_ctx(capsule[, edge_mask, node_mask]) -> bytes\n\n"
      "int32 per node index: the smallest node index of its connected component, -1 for an excluded node."},

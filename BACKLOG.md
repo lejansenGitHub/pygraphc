@@ -72,15 +72,6 @@ caller runs into the gap, checked against the code of that day, and removed by t
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
 
-### Planarity test with an embedding
-
-- **Missing:** a linear-time planarity test that returns the cyclic order of the edge ends at every node (a rotation
-  system) for a multigraph with parallel edges and self-loops.
-- **Needed for:** the faces of a planar graph; adding the edges of a non-planar one by shortest paths in the dual.
-- **Until then:** the `planarity` package from PyPI, in a prototype only.
-- **Decided:** to be built (2026-12-28).
-- **Checked:** 2026-12-28, c35f4db.
-
 ### Planar subgraph in one pass
 
 - **Missing:** for a graph that is not planar, a planar subgraph found in one linear pass, naming the edges left out;
