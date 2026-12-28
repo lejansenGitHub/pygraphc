@@ -1,0 +1,39 @@
+id: planar-cube
+title: A cube has six faces
+category: unit_tests
+description: >-
+  A cube drawn flat: one square inside the other. Up to reflection it has only this one drawing without
+  crossings, so its faces are known in advance. There are six with four edges each, and the outer square is
+  one of them.
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 3, y: 0}
+    - {id: c, x: 3, y: 3}
+    - {id: d, x: 0, y: 3}
+    - {id: p, x: 1, y: 1}
+    - {id: q, x: 2, y: 1}
+    - {id: r, x: 2, y: 2}
+    - {id: s, x: 1, y: 2}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: d}
+    - {id: e4, from: d, to: a}
+    - {id: e5, from: p, to: q}
+    - {id: e6, from: q, to: r}
+    - {id: e7, from: r, to: s}
+    - {id: e8, from: s, to: p}
+    - {id: e9, from: a, to: p}
+    - {id: e10, from: b, to: q}
+    - {id: e11, from: c, to: r}
+    - {id: e12, from: d, to: s}
+expected:
+  planar: true
+  faces:
+    - [e1, e2, e3, e4]
+    - [e5, e6, e7, e8]
+    - [e1, e10, e5, e9]
+    - [e2, e11, e6, e10]
+    - [e3, e12, e7, e11]
+    - [e4, e9, e8, e12]

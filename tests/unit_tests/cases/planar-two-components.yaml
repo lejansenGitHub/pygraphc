@@ -1,0 +1,32 @@
+id: planar-two-components
+title: One component decides for the whole graph
+category: unit_tests
+description: >-
+  A triangle beside a K3,3. The triangle alone is planar, but a graph is planar only when all of its
+  components are, so the answer is no.
+graph:
+  nodes:
+    - {id: t1, x: 0, y: 0}
+    - {id: t2, x: 0, y: 4}
+    - {id: t3, x: 1.5, y: 2}
+    - {id: a, x: 3, y: 0}
+    - {id: b, x: 3, y: 2}
+    - {id: c, x: 3, y: 4}
+    - {id: x, x: 7, y: 0}
+    - {id: y, x: 7, y: 2}
+    - {id: z, x: 7, y: 4}
+  edges:
+    - {id: e1, from: t1, to: t2}
+    - {id: e2, from: t2, to: t3}
+    - {id: e3, from: t3, to: t1}
+    - {id: e4, from: a, to: x}
+    - {id: e5, from: a, to: y}
+    - {id: e6, from: a, to: z}
+    - {id: e7, from: b, to: x}
+    - {id: e8, from: b, to: y}
+    - {id: e9, from: b, to: z}
+    - {id: e10, from: c, to: x}
+    - {id: e11, from: c, to: y}
+    - {id: e12, from: c, to: z}
+expected:
+  planar: false

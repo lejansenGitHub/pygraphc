@@ -1,0 +1,33 @@
+id: planar-k5-without-one-edge
+title: K5 without one edge
+category: unit_tests
+description: >-
+  Without the edge between d and e, nine edges are left, and nine is exactly the limit of 3 * 5 - 6. They fit: a, b
+  and c form a triangle, d lies inside of it and e outside. Each of the six faces is a triangle, so no edge can be
+  added.
+graph:
+  nodes:
+    - {id: a, x: 0, y: 6}
+    - {id: b, x: 6, y: 6}
+    - {id: c, x: 3, y: 2}
+    - {id: d, x: 3, y: 4}
+    - {id: e, x: 3, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: d, to: a}
+    - {id: e5, from: d, to: b}
+    - {id: e6, from: d, to: c}
+    - {id: e7, from: e, to: a}
+    - {id: e8, from: e, to: b}
+    - {id: e9, from: e, to: c}
+expected:
+  planar: true
+  faces:
+    - [e1, e4, e5]
+    - [e2, e5, e6]
+    - [e3, e4, e6]
+    - [e1, e7, e8]
+    - [e2, e8, e9]
+    - [e3, e7, e9]
