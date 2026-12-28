@@ -1,0 +1,106 @@
+# Backlog
+
+Operations a caller needed and pygraphc did not offer. An entry is a finding, not a promise: whether to extend the
+library is decided per entry.
+
+Each entry says what is missing, what it is needed for, and what the caller does until then. An entry is added when a
+caller runs into the gap, checked against the code of that day, and removed by the pull request that closes it.
+
+## Needed today (a caller works around it)
+
+### Spanning forest with edge indices and signed fundamental loops
+
+- **Missing:** a spanning forest as edge indices, and the loop each remaining edge closes as edge indices with a sign
+  for the direction the edge is passed in. `cycle_basis` lists nodes, which does not tell parallel edges apart.
+- **Needed for:** a cycle matrix of a multigraph.
+- **Until then:** the caller builds a breadth-first forest in Python.
+- **Checked:** 2026-12-28, c35f4db.
+
+### `two_edge_connected_components` on a `GraphView`
+
+- **Missing:** the method exists on `Graph` and as a function, not on a view with masks.
+- **Needed for:** several analyses on masked variants of one graph without building it again; at 225,000 edges the
+  build cost far more than the algorithm.
+- **Until then:** the caller builds a second graph.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Traversal order with parents
+
+- **Missing:** a breadth-first traversal from a chosen root that also returns the parent of every node, or the edge
+  index it was reached by. `bfs` returns the order only.
+- **Needed for:** passing values up or down a tree, for example the tree that `critical_edges`, `component_labels` and
+  `quotient_edges` give for the parts of a graph joined by single edges.
+- **Until then:** the caller walks the tree in Python.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Self-loops in the provenance of a reduction
+
+- **Missing:** `reduce` lets a self-loop leave with its node, as documented, but the loop then appears nowhere in the
+  result: not in `provenance`, not in `dropped`, not in the folded nodes. A caller that expands the reduced graph again
+  loses the edge without a sign.
+- **Example:** `reduce(MultiGraph([0, 1, 2], {"e": (0, 1), "f": (1, 2), "loop": (1, 1)}), {0, 2})` returns
+  `Series(e, f)` between 0 and 2 and no trace of `"loop"`; the same for a loop on a pendant node. All three engines
+  agree. With the pendant action `keep` the loop survives on a pendant node, not on a series node.
+- **Needed for:** expanding a reduced graph back to every edge of the input.
+- **Until then:** the caller preserves every node that has a self-loop.
+- **Checked:** 2026-12-28, c35f4db.
+
+### All series chains of a provenance tree in linear time
+
+- **Missing:** `series_chain` walks the whole subtree on every call to find the nodes each piece spans. Calling it
+  level by level down a nested tree is therefore quadratic in the depth, though every tree node lies on one chain only.
+- **Example:** edges `(0, 1)` and for each `i` from 0 to `n - 1` `(i + 1, i + 2)` and `(i + 2, 0)`, reduced with
+  `{0, 1}` preserved, then `series_chain` on the series child of every nested `Parallel`: 73, 299, 1241 and 5144 ms for
+  `n` = 250, 500, 1000 and 2000. The reduction itself is linear with the engines `c` and `moves`.
+- **Needed for:** expanding a reduced graph back to its edges, in order.
+- **Until then:** the caller computes the spanned nodes once and walks the chains itself.
+- **Possible shape:** the chains of a whole tree in one call, or the spanned nodes as an argument to reuse.
+- **Checked:** 2026-12-28, c35f4db.
+
+## Needed for planned work
+
+These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
+
+### Planarity test with an embedding
+
+- **Missing:** a linear-time planarity test that returns the cyclic order of the edge ends at every node (a rotation
+  system) for a multigraph with parallel edges and self-loops.
+- **Needed for:** the faces of a planar graph; adding the edges of a non-planar one by shortest paths in the dual.
+- **Until then:** the `planarity` package from PyPI, in a prototype only.
+- **Decided:** to be built (2026-12-28).
+- **Checked:** 2026-12-28, c35f4db.
+
+### Planar subgraph in one pass
+
+- **Missing:** for a graph that is not planar, a planar subgraph found in one linear pass, naming the edges left out;
+  optionally followed by a pass that makes it maximal.
+- **Needed for:** choosing the few edges that are added back with crossings. Without it, a caller removes one edge of a
+  Kuratowski subgraph per planarity test, which is quadratic: 1,594 tests and 12 s at 5,000 edges in a prototype.
+- **Known methods:** the Boyer-Myrvold edge addition can skip edges it cannot embed (planar, not always maximal);
+  Djidjev and Hsu describe linear algorithms for a maximal one, without a known implementation.
+- **Until then:** the loop above; the graphs in question are rare.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Faces and dual graph of an embedding
+
+- **Missing:** the faces of a rotation system as closed walks of edge ends, and the dual graph with the edge indices
+  kept.
+- **Needed for:** the flow network that minimises bends, and crossings as path lengths in the dual.
+- **Until then:** Python code in the prototype.
+- **Checked:** 2026-12-28, c35f4db.
+
+### Minimum-cost flow
+
+- **Missing:** a minimum-cost flow with integer capacities and costs on sparse graphs.
+- **Needed for:** the minimum number of bends of an orthogonal drawing for a fixed embedding.
+- **Until then:** scipy's `linprog`, which returns the same flows but grows with about n^2.9 on a grid.
+- **Decided:** to be built (2026-12-28).
+- **Checked:** 2026-12-28, c35f4db.
+
+## Under evaluation
+
+Not known to be needed yet.
+
+- **Triconnected components (SPQR tree):** the series-parallel reduction leaves parts joined at a pair of nodes in one
+  piece; the tree would split them. Open whether real graphs have enough such parts.
+- **Community detection or modular decomposition:** grouping the nodes of a directed graph into modules.
