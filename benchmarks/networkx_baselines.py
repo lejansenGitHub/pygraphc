@@ -60,6 +60,17 @@ def directed_acyclic(node_count: int, seed: int = 42) -> tuple[list[int], Edges]
     return list(range(node_count)), edges
 
 
+def assignment_problem(node_count: int, seed: int = 42) -> tuple[list[int], Edges, list[int], list[int], list[int]]:
+    """Every node of the first half picks one of up to five in the second: edges, capacities, costs, supplies."""
+    rng = random.Random(seed)
+    side = node_count // 2
+    pairs = {(node_id, side + node_id) for node_id in range(side)}
+    pairs |= {(node_id, side + rng.randrange(side)) for node_id in range(side) for _ in range(4)}
+    edges = sorted(pairs)
+    costs = [rng.randint(1, 1_000) for _ in edges]
+    return list(range(2 * side)), edges, [1] * len(edges), costs, [1] * side + [-1] * side
+
+
 def weights_for(edges: Edges) -> list[float]:
     rng = random.Random(7)
     return [rng.uniform(0.1, 10.0) for _ in edges]
@@ -90,6 +101,23 @@ def report(
     networkx_seconds = best_of(networkx_operation)
     speedup = networkx_seconds / pygraphc_seconds
     print(f"| {name} | {size_label} | {pygraphc_seconds:.4g}s | {networkx_seconds:.4g}s | **{speedup:.3g}x** |")  # noqa: T201 — the report is the script's output
+
+
+def report_flows() -> None:
+    """Minimum-cost flow against the network simplex of networkx."""
+    node_ids, edges, capacities, costs, supplies = assignment_problem(2_000)
+    directed = Graph(node_ids, edges, directed=True)
+    flow_arguments = [array.array("q", values) for values in (capacities, costs, supplies)]
+    nx_directed = networkx.DiGraph()
+    nx_directed.add_nodes_from((node_id, {"demand": -supplies[node_id]}) for node_id in node_ids)
+    for (tail, head), capacity, cost in zip(edges, capacities, costs, strict=True):
+        nx_directed.add_edge(tail, head, capacity=capacity, weight=cost)
+    report(
+        "Minimum-cost flow (assignment)",
+        "2K",
+        lambda: directed.min_cost_flow(*flow_arguments),
+        lambda: networkx.network_simplex(nx_directed),
+    )
 
 
 def main() -> None:
@@ -212,6 +240,8 @@ def main() -> None:
         lambda: list(graph.two_edge_connected_components()),
         lambda: list(networkx.k_edge_components(nx_graph, 2)),
     )
+
+    report_flows()
 
     node_ids, edges = connected_simple_graph(24, seed=11)
     graph, nx_graph = Graph(node_ids, edges), networkx_graph(node_ids, edges)

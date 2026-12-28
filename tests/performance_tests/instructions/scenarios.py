@@ -11,7 +11,7 @@ import random
 from collections.abc import Callable
 
 import pygraphc
-from performance_tests import shapes
+from performance_tests import flow_shapes, shapes
 from pygraphc import Graph, for_each_edge_excluded
 from pygraphc.reduction import MultiGraph, Partition, minimal_toggles, paths, reduce, scenario
 
@@ -288,6 +288,16 @@ def _strongly_connected_components() -> Measured:
 def _weakly_connected_components() -> Measured:
     graph = _directed_graph()
     return lambda: list(graph.weakly_connected_components())
+
+
+@register("min_cost_flow/lattice_5k")
+def _min_cost_flow() -> Measured:
+    return flow_shapes.lattice(5_000).solver()
+
+
+@register("min_cost_flow/corners_and_cells_20k")
+def _min_cost_flow_corners_and_cells() -> Measured:
+    return flow_shapes.corners_and_cells(SIZE, base_cost=1, extra_cost=0).solver()
 
 
 # ── Reduction ──
