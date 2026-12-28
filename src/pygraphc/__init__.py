@@ -45,6 +45,7 @@ from pygraphc._core import multi_source_dijkstra_ctx as _multi_source_dijkstra_c
 from pygraphc._core import neighbors_ctx as _neighbors_ctx
 from pygraphc._core import out_terminal_offsets as _out_terminal_offsets
 from pygraphc._core import parse_graph as _parse_graph
+from pygraphc._core import planar_embedding_ctx as _planar_embedding_ctx
 from pygraphc._core import predecessors_ctx as _predecessors_ctx
 from pygraphc._core import quotient_edges_ctx as _quotient_edges_ctx
 from pygraphc._core import series_parallel_reduce_ctx as _series_parallel_reduce_ctx
@@ -112,6 +113,7 @@ __all__ = [
     "Partition",
     "PendantAction",
     "PendantPolicy",
+    "PlanarEmbedding",
     "Reduced",
     "ReductionLog",
     "ReductionState",
@@ -140,6 +142,7 @@ __all__ = [
     "multi_source_shortest_path_lengths",
     "nodes_on_simple_paths",
     "paths",
+    "planar_embedding",
     "quotient",
     "reduce",
     "scenario",
@@ -230,6 +233,15 @@ def cycle_basis(
     """
     graph = Graph(node_ids, edges)
     return graph.cycle_basis()
+
+
+def planar_embedding(
+    node_ids: Sequence[NodeIdT],
+    edges: Sequence[tuple[NodeIdT, NodeIdT]],
+) -> PlanarEmbedding | None:
+    """Return a planar embedding of the undirected graph, None if it is not planar, see ``Graph.planar_embedding``."""
+    graph = Graph(node_ids, edges)
+    return graph.planar_embedding()
 
 
 def dag_longest_path(
@@ -715,6 +727,41 @@ class ReductionState(Generic[NodeIdT, BranchIdT]):
         """The operation log, the residual edges and the surviving nodes so far."""
         buffers = _sp_state_log(self._capsule)
         return ReductionLog.from_buffers(buffers)
+
+
+@dataclass(frozen=True)
+class PlanarEmbedding:
+    """The cyclic order of the terminals around every node of a drawing without crossings, as int32 views.
+
+    Edge ``e`` has terminal ``2 * e`` at its first and ``2 * e + 1`` at its
+    second node, so ``terminal // 2`` is the edge and ``terminal ^ 1`` the
+    opposite terminal, for a self-loop too. ``next_terminal`` holds, per
+    terminal, the next one clockwise around the same node; which sense is
+    called clockwise is a convention, what counts is that it is the same at
+    every node. ``start_terminal`` holds, per node index, one terminal at the node.
+    Both are -1 where there is nothing: at a node without an edge and for an
+    edge that a view leaves out.
+
+    ``terminal = next_terminal[terminal ^ 1]`` walks along the face beside a
+    terminal and returns to it after one round.
+
+    Parallel edges lie next to each other in reversed order at their two nodes,
+    so neighbors among them bound a face of two edges; the two terminals of a
+    self-loop are neighbors. The same node and edge sequence gives the same
+    embedding in every process; which of several embeddings it is may change
+    between versions.
+    """
+
+    start_terminal: memoryview
+    next_terminal: memoryview
+
+    @classmethod
+    def from_buffers(cls, raw: tuple[bytes, bytes] | None) -> PlanarEmbedding | None:
+        """The two int32 byte buffers of ``planar_embedding_ctx`` as typed views; None stays None."""
+        if raw is None:
+            return None
+        start_terminals, next_terminals = raw
+        return cls(memoryview(start_terminals).cast("i"), memoryview(next_terminals).cast("i"))
 
 
 def _quotient_edge_views(
@@ -1402,6 +1449,17 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         """
         self._require_undirected("cycle_basis")
         return _cycle_basis_ctx(self._graph_capsule)
+
+    def planar_embedding(self) -> PlanarEmbedding | None:
+        """Return the cyclic order of the edges around every node of a planar drawing, None if the graph is not planar.
+
+        Left-right planarity test, linear in nodes and edges. Parallel edges,
+        self-loops, isolated nodes and several components are fine; see
+        ``PlanarEmbedding`` for how to read the result. Undirected graphs of
+        two-terminal edges only.
+        """
+        self._require_undirected("planar_embedding")
+        return PlanarEmbedding.from_buffers(_planar_embedding_ctx(self._graph_capsule))
 
     def dag_longest_path(self, weights: list[float] | None = None) -> list[NodeIdT]:
         """Return the longest path in the DAG as a list of node IDs.
@@ -2118,6 +2176,14 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         """Return a fundamental cycle basis under the masks, see ``Graph.cycle_basis``."""
         self._require_undirected("cycle_basis")
         return _cycle_basis_ctx(self._graph._graph_capsule, *self._masks())
+
+    def planar_embedding(self) -> PlanarEmbedding | None:
+        """Return a planar embedding under the masks, see ``Graph.planar_embedding``.
+
+        Left out are excluded edges, edges at an excluded node and edges with a masked terminal.
+        """
+        self._require_undirected("planar_embedding")
+        return PlanarEmbedding.from_buffers(_planar_embedding_ctx(self._graph._graph_capsule, *self._masks()))
 
     def dag_longest_path(self, weights: list[float] | None = None) -> list[NodeIdT]:
         """Return the longest path in the DAG as a list of node IDs."""

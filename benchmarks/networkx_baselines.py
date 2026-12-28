@@ -43,6 +43,13 @@ def connected_simple_graph(node_count: int, seed: int = 42) -> tuple[list[int], 
     return list(range(node_count)), edges
 
 
+def square_grid(width: int) -> tuple[list[int], Edges]:
+    """Width times width nodes, each joined to the next one in its row and in its column: a planar graph."""
+    node_ids = list(range(width * width))
+    in_rows = [(node_id, node_id + 1) for node_id in node_ids if (node_id + 1) % width]
+    return node_ids, in_rows + [(node_id, node_id + width) for node_id in node_ids[:-width]]
+
+
 def directed_acyclic(node_count: int, seed: int = 42) -> tuple[list[int], Edges]:
     rng = random.Random(seed)
     edges = []
@@ -192,6 +199,10 @@ def main() -> None:
         lambda: Graph(node_ids, edges).shortest_path(weight_buffer, 0, 99_999),
         lambda: networkx.shortest_path(networkx_graph(node_ids, edges, weights), 0, 99_999, weight="weight"),
     )
+
+    node_ids, edges = square_grid(316)
+    graph, nx_graph = Graph(node_ids, edges), networkx_graph(node_ids, edges)
+    report("Planar embedding, square grid", "100K", graph.planar_embedding, lambda: networkx.check_planarity(nx_graph))
 
     node_ids, edges = connected_simple_graph(10_000)
     graph, nx_graph = Graph(node_ids, edges), networkx_graph(node_ids, edges)

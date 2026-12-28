@@ -706,7 +706,8 @@ graph.split_node(2, 9, terminals_to_new_node=[(1, 1)]).neighbors(9) # {2, 3}: on
 #### Methods not yet available on terminals
 
 The reduction family (`quotient_edges`, `series_parallel_reduce`,
-`series_parallel_state`) does not read terminals yet. Methods whose kernel does not read terminals yet raise `NotImplementedError` on a
+`series_parallel_state`) does not read terminals yet; `planar_embedding` reads
+terminal masks, but not multi-terminal edges. Methods whose kernel does not read terminals yet raise `NotImplementedError` on a
 graph with a multi-terminal edge and on a view with a terminal mask, instead of
 answering on part of the graph; `docs/multi_terminal-decisions.md` lists the stage
 that brings each. On graphs of two-terminal edges without a terminal mask they run as
@@ -1242,6 +1243,7 @@ list(view.strongly_connected_components())  # [{1}, {2}, {3}]
 | `weakly_connected_components` | TypeError | yes |
 | `topological_sort` | TypeError | yes |
 | `bridges` / `articulation_points` / `biconnected_components` | yes | TypeError |
+| `planar_embedding` | yes | TypeError |
 | `bfs` / `shortest_path` / `dijkstra` | yes | yes |
 | `all_edge_paths` | yes | yes |
 | `successors` / `predecessors` / `in_degree` / `out_degree` | TypeError | yes |
@@ -1270,6 +1272,50 @@ cycle_basis([1, 2, 3], [(1, 2), (2, 3), (3, 1)])  # [[3, 2, 1]]
 ```
 
 Useful for checking whether a graph is a forest (an empty basis means acyclic). Self-loops are detected as single-node cycles. Works with GraphView masks — removing a cycle-closing edge eliminates that cycle.
+
+### Planar embedding (drawing without crossings)
+
+`planar_embedding()` decides whether an undirected graph can be drawn in the plane without crossings. If so, it returns the cyclic order in which the edges leave every node in such a drawing (a rotation system), otherwise `None`.
+
+```python
+from pygraphc import Graph, planar_embedding
+
+# A triangle, a second edge between 20 and 30, and a pendant edge to 40
+g = Graph([10, 20, 30, 40], [(10, 20), (20, 30), (30, 10), (30, 40), (20, 30)])
+embedding = g.planar_embedding()
+
+embedding.start_terminal.tolist()  # [0, 1, 3, 7] — one terminal at each node index
+embedding.next_terminal.tolist()   # [5, 2, 8, 4, 6, 0, 9, 7, 1, 3] — the next one around the same node
+
+# Not planar: the complete graph on five nodes
+planar_embedding([0, 1, 2, 3, 4], [(u, v) for u in range(5) for v in range(u)])  # None
+```
+
+The result speaks in terminals: edge `e` has terminal `2 * e` at its first node and `2 * e + 1` at its second, so `terminal // 2` is the edge and `terminal ^ 1` the opposite terminal, also for a parallel edge or a self-loop. Both fields are int32 `memoryview`s, `next_terminal` with one entry per terminal and `start_terminal` with one per node index. They hold -1 for a node without an edge and for an edge that a view leaves out.
+
+Going to the opposite terminal and then to the next one around its node walks along a face, so all faces take linear time and no search:
+
+```python
+def faces(embedding):
+    unvisited = {terminal for terminal, following in enumerate(embedding.next_terminal) if following >= 0}
+    while unvisited:
+        face = [unvisited.pop()]
+        while (terminal := embedding.next_terminal[face[-1] ^ 1]) != face[0]:
+            face.append(terminal)
+        unvisited.difference_update(face)
+        yield face
+
+sorted(sorted(terminal // 2 for terminal in face) for face in faces(embedding))
+# [[0, 1, 2], [0, 2, 3, 3, 4], [1, 4]] — the pendant edge 3 has the same face on both sides
+```
+
+- **Orientation:** `next_terminal` goes clockwise at every node. Which sense is called clockwise is a convention; that it is the same everywhere is what matters. The mirrored drawing is just as planar.
+- **Parallel edges** lie next to each other and bound empty faces of two edges. **Self-loops** have their two terminals next to each other. Neither changes whether the graph is planar.
+- **Several components** each get their own order. The faces of a component include its outer one, so *c* components with edges list *c* outer faces that are one and the same face of the plane.
+- **Which embedding:** the same nodes and edges in the same order give the same embedding in every process. Nothing more is promised; another version may pick another one.
+- **Masks** apply: excluded edges, edges at an excluded node and edges with a masked terminal are left out. Directed graphs raise `TypeError`, graphs with a multi-terminal edge `NotImplementedError`.
+
+The algorithm is the left-right planarity test (de Fraysseix, Ossona de Mendez and Rosenstiehl, 2006) as described by [Brandes (2009)](https://www.uni-konstanz.de/algo/publications/b-lrpt-sub.pdf): linear in nodes and edges and without recursion. On an Apple M5 Pro, a square grid with 1M edges takes 0.03s and a random triangulation with 1M edges in shuffled order 0.09s, about 300x and 200x faster than `networkx.check_planarity`.
 
 ### DAG longest path
 

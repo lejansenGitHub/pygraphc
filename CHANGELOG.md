@@ -54,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `benchmarks/networkx_baselines.py`, which reports without asserting.
 
 ### Added
+- `planar_embedding` on `Graph` and `GraphView` and as a function: decides in
+  linear time whether an undirected graph is planar and returns the cyclic order
+  of the edges around every node as a `PlanarEmbedding` of two int32
+  `memoryview`s, `None` for a graph that is not planar. Parallel edges, self-loops,
+  isolated nodes and several components are supported; following
+  `next_terminal[terminal ^ 1]` walks along a face.
 - Two known quadratic cases are named in the docstrings of what causes them and
   proven by complexity tests, both on a ladder: `reduce(..., engine="rounds")`
   takes as many rounds as nodes and searches all nodes in each, and a descent

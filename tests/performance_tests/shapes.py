@@ -16,6 +16,12 @@ def path(node_count: int) -> tuple[list[int], Edges]:
     return list(range(node_count)), [(node_id, node_id + 1) for node_id in range(node_count - 1)]
 
 
+def cycle(node_count: int) -> tuple[list[int], Edges]:
+    """The path closed by one edge: a single cycle through every node."""
+    node_ids, edges = path(node_count)
+    return node_ids, [*edges, (node_count - 1, 0)]
+
+
 def star(node_count: int) -> tuple[list[int], Edges]:
     """Node 0 joined to every other node: one node of degree n-1."""
     return list(range(node_count)), [(0, node_id) for node_id in range(1, node_count)]
@@ -40,10 +46,83 @@ def lattice(node_count: int) -> tuple[list[int], Edges]:
     return list(range(width * width)), edges
 
 
+def ladder(node_count: int) -> tuple[list[int], Edges]:
+    """Two rails of n/2 nodes, the even and the odd ones, joined by a rung at every step."""
+    length = node_count // 2
+    rungs = [(2 * step, 2 * step + 1) for step in range(length)]
+    rails = [(node_id, node_id + 2) for node_id in range(2 * length - 2)]
+    return list(range(2 * length)), rungs + rails
+
+
+def wheel(node_count: int) -> tuple[list[int], Edges]:
+    """Node 0 joined to every node of a cycle: one node of degree n-1 on n-1 cycles."""
+    spokes = [(0, node_id) for node_id in range(1, node_count)]
+    rim = [(node_id, node_id + 1) for node_id in range(1, node_count - 1)]
+    return list(range(node_count)), [*spokes, *rim, (node_count - 1, 1)]
+
+
 def two_hubs(node_count: int) -> tuple[list[int], Edges]:
     """Hubs 0 and 1 joined by (n - 2) two-paths through one middle node each: the complete bipartite graph K2,n-2."""
     middles = range(2, node_count)
     return list(range(node_count)), [edge for middle in middles for edge in ((0, middle), (middle, 1))]
+
+
+def parallel_edges(edge_count: int) -> tuple[list[int], Edges]:
+    """n edges between two nodes, every other one written the other way round."""
+    return [0, 1], [(index % 2, 1 - index % 2) for index in range(edge_count)]
+
+
+def maximal_planar(node_count: int, seed: int = 0) -> tuple[list[int], Edges]:
+    """A random triangulation of the sphere, 3n - 6 edges, with node ids, edge order and directions shuffled.
+
+    Every node after the third splits a random triangle; then one random edge
+    per edge is flipped to the other diagonal of its two triangles, which leads
+    away from the triangulations that splitting alone can reach.
+    """
+    rng = random.Random(seed)
+    opposite_node: dict[tuple[int, int], int] = {}
+
+    def add_triangle(first: int, second: int, third: int) -> None:
+        opposite_node[first, second] = third
+        opposite_node[second, third] = first
+        opposite_node[third, first] = second
+
+    # --- Split triangles ---
+    triangles = [(0, 1, 2), (0, 2, 1)]
+    for node_id in range(3, node_count):
+        index = rng.randrange(len(triangles))
+        first, second, third = triangles[index]
+        triangles[index] = (first, second, node_id)
+        triangles += [(second, third, node_id), (third, first, node_id)]
+    for triangle in triangles:
+        add_triangle(*triangle)
+
+    # --- Flip edges ---
+    edges = [edge for edge in opposite_node if edge[0] < edge[1]]
+    for _ in range(len(edges)):
+        index = rng.randrange(len(edges))
+        first, second = edges[index]
+        left, right = opposite_node[first, second], opposite_node[second, first]
+        if (left, right) in opposite_node:
+            continue
+        del opposite_node[first, second], opposite_node[second, first]
+        add_triangle(left, first, right)
+        add_triangle(right, second, left)
+        edges[index] = (left, right)
+
+    # --- Shuffle ---
+    node_ids = list(range(node_count))
+    rng.shuffle(node_ids)
+    rng.shuffle(edges)
+    shuffled_edges = [(node_ids[first], node_ids[second])[:: rng.choice((1, -1))] for first, second in edges]
+    return list(range(node_count)), shuffled_edges
+
+
+def lattice_with_long_edges(node_count: int, long_edge_count: int = 5, seed: int = 0) -> tuple[list[int], Edges]:
+    """A square grid plus a few random long edges: far below 3n - 6 edges and yet not planar."""
+    rng = random.Random(seed)
+    node_ids, edges = lattice(node_count)
+    return node_ids, edges + [(rng.choice(node_ids), rng.choice(node_ids)) for _ in range(long_edge_count)]
 
 
 def sparse_random(node_count: int, edges_per_node: float = 1.5, seed: int = 0) -> tuple[list[int], Edges]:

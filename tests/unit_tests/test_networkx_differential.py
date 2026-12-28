@@ -6,10 +6,17 @@ implementation stays. Sizes are moderate so the unit suite stays fast.
 """
 
 import random
+import sys
 from collections.abc import Iterable
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
+from planarity_certificate import assert_planar_drawing
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from performance_tests import shapes
 
 from pygraphc import (
     Graph,
@@ -136,6 +143,62 @@ def test_nodes_on_simple_paths_match_the_union_of_networkx_simple_paths() -> Non
     }
 
     assert nodes_on_simple_paths(node_ids, edges, 0, targets) == expected
+
+
+# ── Planarity ──
+
+
+def _assert_same_planarity(node_ids: list[int], edges: list[tuple[int, int]]) -> bool:
+    """Both libraries agree, and a planar answer comes with a drawing that proves it; returns the answer."""
+    is_planar, _certificate = networkx.check_planarity(_networkx_graph(node_ids, edges))
+    embedding = Graph(node_ids, edges).planar_embedding()
+    if is_planar:
+        assert_planar_drawing(embedding, node_ids, edges)
+    else:
+        assert embedding is None, edges
+    return is_planar
+
+
+def test_planarity_of_every_graph_up_to_seven_nodes_matches_networkx() -> None:
+    """The networkx atlas holds each of the 1,253 graphs once; 1 + 1 + 2 + 4 + 11 + 33 + 142 + 822 of them are planar
+    (OEIS A005470)."""
+    answers = [_assert_same_planarity(list(graph), list(graph.edges)) for graph in networkx.graph_atlas_g()]
+
+    assert len(answers) == 1_253
+    assert sum(answers) == 1_016
+
+
+def test_planarity_of_random_multigraphs_matches_networkx() -> None:
+    """Between n and 3n edges, where both answers are common, with parallel edges and self-loops among them."""
+    rng = random.Random(3)
+    answers = []
+    for _ in range(3_000):
+        node_count = rng.randint(5, 30)
+        node_ids = rng.sample(range(1_000), node_count)
+        edge_count = int(node_count * rng.triangular(1, 3, 1.2))
+        edges = [(rng.choice(node_ids), rng.choice(node_ids)) for _ in range(edge_count)]
+        answers.append(_assert_same_planarity(node_ids, edges))
+
+    assert 500 < sum(answers) < 2_500
+
+
+@pytest.mark.parametrize("kept_share", [1.0, 0.9, 0.6, 0.4])
+def test_large_planar_graphs_are_found_planar(kept_share: float) -> None:
+    """Part of a random triangulation is planar however dense it is; ids, edge order and directions are shuffled."""
+    node_ids, edges = shapes.maximal_planar(NODE_COUNT, seed=17)
+    kept_edges = edges[: int(kept_share * len(edges))]
+
+    assert len(edges) == 3 * NODE_COUNT - 6
+    assert_planar_drawing(Graph(node_ids, kept_edges).planar_embedding(), node_ids, kept_edges)
+
+
+def test_a_triangulation_with_one_edge_moved_is_not_planar() -> None:
+    """The edge count stays within 3n - 6, so only the search can tell."""
+    node_ids, edges = shapes.maximal_planar(NODE_COUNT, seed=17)
+    joined = {frozenset(edge) for edge in edges}
+    across = next((0, node_id) for node_id in node_ids[1:] if frozenset((0, node_id)) not in joined)
+
+    assert not _assert_same_planarity(node_ids, [*edges[1:], across])
 
 
 # ── Weighted paths ──

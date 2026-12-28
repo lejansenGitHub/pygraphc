@@ -211,6 +211,22 @@ def _cycle_basis() -> Measured:
     return graph.cycle_basis
 
 
+# ── Planarity ──
+
+
+@register("planar_embedding/lattice_20k")
+def _planar_embedding() -> Measured:
+    graph = _graph(shapes.lattice)
+    return graph.planar_embedding
+
+
+@register("planar_embedding/maximal_planar_5k")
+def _planar_embedding_maximal() -> Measured:
+    """The most constraints between edges a planar graph can have, in an order unrelated to the drawing."""
+    graph = _graph(shapes.maximal_planar, 5_000)
+    return graph.planar_embedding
+
+
 # ── Views ──
 
 
