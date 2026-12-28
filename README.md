@@ -995,7 +995,9 @@ for every currently applicable and mutually independent move of one kind and
 applies the whole batch, one crossing per kind per round. Two eligible nodes
 conflict exactly when one is a neighbour of the other, so a batch admits
 eligible nodes in increasing index while none of their neighbours is admitted
-yet; the sparse graphs below take five to six rounds.
+yet; the sparse graphs below take five to six rounds. A graph that reduces from
+one end takes as many rounds as it has nodes, and every round searches all of
+them: on a ladder `"rounds"` is quadratic (16 000 nodes: 5.1 s, `"c"` 0.03 s).
 
 ```python
 state = graph.series_parallel_state(bytes([1, 0, 0, 1]), bytes(4))
@@ -1536,7 +1538,9 @@ and is skipped otherwise.
   working set leaves the CPU caches; quadratic cases measured 1.73 and more). Each
   operation runs on several shapes (path, star, singletons, lattice, random),
   because a superlinear implementation hides on the axis it is quadratic in:
-  degree, depth, component count. Superlinear behaviour often shows only at
+  degree, depth, component count. Two known quadratic cases, the `"rounds"`
+  engine and a descent with `series_chain`, both on a ladder, are asserted to
+  be quadratic, so the test of a fixed one fails until it asserts linear growth. Superlinear behaviour often shows only at
   large sizes, so this tier stays on walltime.
 - **instructions/**: deterministic callgrind instruction counts of small and
   medium scenarios and of every phase of the workflows in

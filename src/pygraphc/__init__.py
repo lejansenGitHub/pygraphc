@@ -701,6 +701,9 @@ class ReductionState(Generic[NodeIdT, BranchIdT]):
         two edges and two neighbors of ``next_move``; a parallel kind reports
         one variable-length record per endpoint pair, the two endpoints, the
         member count and the member edges.
+
+        Every call searches all nodes, so a loop over many small batches is
+        quadratic, see ``pygraphc.reduction._structural_log_rounds``.
         """
         return _sp_batch_moves(self._capsule, kind)
 

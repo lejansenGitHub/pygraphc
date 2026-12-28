@@ -32,9 +32,9 @@ def _all_cases() -> set[str]:
     reduction = {
         f"reduce_{engine}/{shape}"
         for engine in ("c", "moves", "rounds", "python")
-        for shape in test_reduction_scaling.SHAPES
+        for shape in [*test_reduction_scaling.SHAPES, "ladder"]
     }
-    folds = {f"tree_folds/{shape}" for shape in ("path", "two_hubs")}
+    folds = {f"tree_folds/{shape}" for shape in ("path", "two_hubs")} | {"series_chain_descent/ladder"}
     partitions = {f"scenario_and_partition/{shape}" for shape in ("tree_with_chords", "lattice")}
     multi_terminal = {
         f"terminals/{operation}/{shape}"

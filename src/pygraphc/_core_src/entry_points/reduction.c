@@ -248,6 +248,9 @@ PyObject *py_sp_apply_parallel(PyObject *self, PyObject *args) {
  * reports one variable-length record per endpoint pair: the two endpoints,
  * the member count and the member edges. Either way the moves in the buffer
  * are mutually independent and the buffer is what ``sp_apply_batch`` takes.
+ *
+ * Known quadratic: every call searches all nodes, so the rounds engine costs
+ * rounds times nodes, n - 1 rounds on a ladder of n nodes.
  */
 PyObject *py_sp_batch_moves(PyObject *self, PyObject *args) {
     PyObject *capsule;
