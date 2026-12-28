@@ -3,6 +3,9 @@
 Every generator returns a feasible ``FlowInstance`` and is seeded, so equal arguments
 give equal problems. The total supply grows with the number of nodes on all of them but
 ``path``, so an algorithm that sends one path of flow at a time is quadratic here.
+
+The instruction tier also imports this module with the merge base installed, so it may only import names from
+pygraphc that an older build has; a missing method is reported when a scenario is prepared.
 """
 
 from __future__ import annotations
@@ -11,9 +14,13 @@ import random
 from array import array
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from performance_tests import shapes
-from pygraphc import Graph, MinCostFlow
+from pygraphc import Graph
+
+if TYPE_CHECKING:
+    from pygraphc import MinCostFlow
 
 
 @dataclass
