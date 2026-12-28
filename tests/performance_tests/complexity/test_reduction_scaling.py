@@ -3,6 +3,8 @@
 Two hubs joined by many two-paths grow the degree of the hubs, the axis on
 which a per-move scan of the incidence set was once quadratic. A path between
 two preserved nodes grows the depth of one series tree, the axis of every fold.
+A ladder grows the nesting depth of the provenance tree and the number of
+rounds, the axis on which two parts are known to be quadratic.
 """
 
 import random
@@ -11,9 +13,24 @@ from collections.abc import Callable
 import pytest
 
 from performance_tests import shapes
-from performance_tests.complexity.scaling import assert_scales_linearly, measure_scaling
+from performance_tests.complexity.scaling import (
+    assert_scales_linearly,
+    assert_scales_quadratically,
+    measure_scaling,
+)
 from pygraphc import Graph
-from pygraphc.reduction import MultiGraph, Partition, closed, minimal_toggles, paths, reduce, scenario
+from pygraphc.reduction import (
+    MultiGraph,
+    Parallel,
+    Partition,
+    Series,
+    closed,
+    minimal_toggles,
+    paths,
+    reduce,
+    scenario,
+    series_chain,
+)
 
 pytestmark = pytest.mark.performance
 
@@ -22,6 +39,14 @@ def _two_hubs(node_count: int) -> tuple[list[int], list[tuple[int, int]]]:
     """Hubs 0 and 1 joined by (n - 2) two-paths through one middle node each."""
     middles = range(2, node_count)
     return list(range(node_count)), [edge for middle in middles for edge in ((0, middle), (middle, 1))]
+
+
+def _ladder(node_count: int) -> MultiGraph[int]:
+    """A path 1 - 2 - ... - (n - 1) with an edge from every node of it to 0; with 0 and 1 preserved, it reduces from
+    the far end only, one rung after the other."""
+    rails = [(node_id, node_id + 1) for node_id in range(1, node_count - 1)]
+    rungs = [(node_id, 0) for node_id in range(1, node_count)]
+    return MultiGraph(list(range(node_count)), dict(enumerate(rails + rungs)))
 
 
 SHAPES: dict[str, Callable[[int], tuple[list[int], list[tuple[int, int]]]]] = {
@@ -68,6 +93,48 @@ def test_python_engine_scales_linearly(shape_name: str) -> None:
         return lambda: reduce(graph, preserved_nodes, engine="python")
 
     assert_scales_linearly(f"reduce_python/{shape_name}", measure_scaling(prepare))
+
+
+@pytest.mark.parametrize("engine", ["c", "moves", "python"])
+def test_reduce_scales_linearly_on_a_ladder(engine: str) -> None:
+    """A work queue looks only where the last move changed something, so one move after the other costs no more."""
+
+    def prepare(size: int) -> Callable[[], object]:
+        graph = _ladder(size)
+        return lambda: reduce(graph, {0, 1}, engine=engine)
+
+    assert_scales_linearly(f"reduce_{engine}/ladder", measure_scaling(prepare))
+
+
+def test_rounds_engine_is_quadratic_on_a_ladder() -> None:
+    """Known quadratic: a ladder of n nodes takes n - 1 rounds, and every round searches all nodes for candidates."""
+
+    def prepare(size: int) -> Callable[[], object]:
+        graph = _ladder(size)
+        return lambda: reduce(graph, {0, 1}, engine="rounds")
+
+    assert_scales_quadratically("reduce_rounds/ladder", measure_scaling(prepare, start_size=2_000))
+
+
+def test_series_chain_descent_is_quadratic_on_a_ladder() -> None:
+    """Known quadratic: the chains of a ladder nest, and ``series_chain`` walks everything below each of them."""
+
+    def prepare(size: int) -> Callable[[], object]:
+        graph = _ladder(size)
+        (tree,) = reduce(graph, {0, 1}).provenance.values()
+
+        def descend() -> None:
+            start_node, subtree = 1, tree
+            while isinstance(subtree, Parallel):
+                chain = next((child for child in subtree.children if isinstance(child, Series)), None)
+                if chain is None:
+                    return
+                last_step = series_chain(chain, graph.endpoints, start_node)[-1]
+                start_node, subtree = last_step.from_node, last_step.subtree
+
+        return descend
+
+    assert_scales_quadratically("series_chain_descent/ladder", measure_scaling(prepare, start_size=125))
 
 
 @pytest.mark.parametrize("shape_name", ["path", "two_hubs"])

@@ -37,6 +37,8 @@ LINEAR_LIMIT = 1.5
 In theory they measure 1.0 to 1.1; with the cache step left out, linear
 operations measured up to 1.29 and every quadratic implementation 1.68 or more.
 """
+QUADRATIC_FLOOR = 1.6
+"""Lower bound for a case that is proven quadratic, between the linear limit and the 1.68 quadratic cases start at."""
 
 
 @dataclass(frozen=True)
@@ -138,4 +140,17 @@ def assert_scales_linearly(case: str, scaling: Scaling) -> None:
     """
     exponent_limit, cause = KNOWN_SUPERLINEAR.get(case, (LINEAR_LIMIT, ""))
     print(f"\n  {case}: {scaling} [limit {exponent_limit}]")  # noqa: T201 — the calibration record
+    assert scaling.exponent <= exponent_limit, f"{case} scales worse than n^{exponent_limit}: {scaling} {cause}"
+
+
+def assert_scales_quadratically(case: str, scaling: Scaling) -> None:
+    """Prove a known quadratic case: the exponent lies between ``QUADRATIC_FLOOR`` and the case's ratchet limit.
+
+    Below the floor the case has been fixed; its test then becomes ``assert_scales_linearly`` and its entry goes.
+    """
+    exponent_limit, cause = KNOWN_SUPERLINEAR[case]
+    print(f"\n  {case}: {scaling} [quadratic, limit {exponent_limit}]")  # noqa: T201 — the calibration record
+    assert scaling.exponent >= QUADRATIC_FLOOR, (
+        f"{case} is no longer quadratic: {scaling}. Assert that it scales linearly and delete its entry."
+    )
     assert scaling.exponent <= exponent_limit, f"{case} scales worse than n^{exponent_limit}: {scaling} {cause}"

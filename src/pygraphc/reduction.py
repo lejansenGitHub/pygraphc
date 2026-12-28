@@ -584,6 +584,9 @@ def _chain_boundaries(
     children span, which is the same pair for all of them. A series node spans
     what its children span except the nodes its merges ate, which are exactly
     its interior nodes. Anything else is not a piece of a chain and is an error.
+
+    Walks the whole subtree and returns nothing to reuse, which is what makes a
+    descent with ``series_chain`` quadratic, see there.
     """
     boundaries_by_tree_node: dict[int, frozenset[int]] = {}
     for node in _post_order(tree):
@@ -656,6 +659,14 @@ def series_chain(
     reaches at a node neither of its outer children touches, and for a subtree
     whose spanned pair is not the pair of chain nodes its position sits
     between, which is a tree whose subtrees do not meet end to end.
+
+    One call is linear in the size of ``tree``, nested parallel subtrees
+    included: ``_chain_boundaries`` visits all of them, though only one chain
+    is returned. **Known quadratic:** expanding a nested tree with one call per
+    chain is therefore quadratic in its depth. Example: a ladder, a path
+    1 - 2 - ... - n with an edge from every node to 0, reduced with 0 and 1
+    preserved, nests n - 2 chains; 1000 nodes take 1.2 s, 2000 take 5.1 s.
+    ``test_series_chain_descent_is_quadratic_on_a_ladder`` proves it.
     """
     if not _has_chain_order(tree):
         message = "a parallel tree has no chain order: its children are unordered alternatives, not a sequence"
@@ -1145,6 +1156,15 @@ def _structural_log_rounds(
     300 random graphs under random policies: identical residuals without a
     ``keep`` action, seven differing with one.
 
+    **Known quadratic:** every round searches all nodes for candidates
+    (``batch_moves``), however few moves are left, so the cost is rounds times
+    nodes. Example: on a ladder, a path 1 - 2 - ... - n with an edge from every
+    node to 0, reduced with 0 and 1 preserved, only the far end can move, so n
+    nodes take n - 1 rounds; at 4000 nodes the search is 99% of the structural
+    time. The work queues of the other engines look only where the last move
+    changed something and stay linear.
+    ``test_rounds_engine_is_quadratic_on_a_ladder`` proves it.
+
     It is a function of its own so that the structural work and the fold
     over its log can be called, and therefore measured, apart.
     """
@@ -1397,7 +1417,8 @@ def reduce(
     merges happen in, which the series and parallel algebra absorbs only up
     to the shape of the tree. A caller-supplied ``order`` is a Python-engine
     feature and selects it whatever ``engine`` says, since the C work queue
-    is fixed to increasing node index.
+    is fixed to increasing node index. ``"rounds"`` is quadratic on graphs that
+    reduce from one end, such as a ladder, see ``_structural_log_rounds``.
     """
     if pendant is not None and fold_leaves is not None:
         message = "give either pendant or the deprecated fold_leaves, not both"

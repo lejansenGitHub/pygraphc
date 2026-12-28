@@ -54,6 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `benchmarks/networkx_baselines.py`, which reports without asserting.
 
 ### Added
+- Two known quadratic cases are named in the docstrings of what causes them and
+  proven by complexity tests, both on a ladder: `reduce(..., engine="rounds")`
+  takes as many rounds as nodes and searches all nodes in each, and a descent
+  with one `series_chain` call per nested chain walks the rest of the tree
+  every time. The engines `c`, `moves` and `python` are tested linear there.
 - `Graph` and `GraphView` are generic over the caller's node and branch id
   types (`Graph[NodeIdT, BranchIdT]`, both bound to `int`). Results carry the
   id types that were passed in, so `NewType` ids round-trip without casts
