@@ -4,6 +4,7 @@ category: unit_tests
 description: >-
   A triangle with a dangling edge outside of it. Walking around the outer face passes the dangling edge twice,
   once on each side, so it appears twice in that face and in no other.
+directed: false
 graph:
   nodes:
     - {id: a, x: 0, y: 2}

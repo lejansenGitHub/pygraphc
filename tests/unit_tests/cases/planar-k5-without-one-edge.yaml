@@ -5,6 +5,7 @@ description: >-
   Without the edge between d and e, nine edges are left, and nine is exactly the limit of 3 * 5 - 6. They fit: a, b
   and c form a triangle, d lies inside of it and e outside. Each of the six faces is a triangle, so no edge can be
   added.
+directed: false
 graph:
   nodes:
     - {id: a, x: 0, y: 6}

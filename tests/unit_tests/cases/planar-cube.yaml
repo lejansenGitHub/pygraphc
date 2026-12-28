@@ -5,6 +5,7 @@ description: >-
   A cube drawn flat: one square inside the other. Up to reflection it has only this one drawing without
   crossings, so its faces are known in advance. There are six with four edges each, and the outer square is
   one of them.
+directed: false
 graph:
   nodes:
     - {id: a, x: 0, y: 0}
