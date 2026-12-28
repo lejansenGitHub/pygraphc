@@ -69,6 +69,17 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
 - **Until then:** the `planarity` package from PyPI, in a prototype only.
 - **Checked:** 2026-12-28, c35f4db.
 
+### Planar subgraph in one pass
+
+- **Missing:** for a graph that is not planar, a planar subgraph found in one linear pass, naming the edges left out;
+  optionally followed by a pass that makes it maximal.
+- **Needed for:** choosing the few edges that are added back with crossings. Without it, a caller removes one edge of a
+  Kuratowski subgraph per planarity test, which is quadratic: 1,594 tests and 12 s at 5,000 edges in a prototype.
+- **Known methods:** the Boyer-Myrvold edge addition can skip edges it cannot embed (planar, not always maximal);
+  Djidjev and Hsu describe linear algorithms for a maximal one, without a known implementation.
+- **Until then:** the loop above; the graphs in question are rare.
+- **Checked:** 2026-12-28, c35f4db.
+
 ### Faces and dual graph of an embedding
 
 - **Missing:** the faces of a rotation system as closed walks of edge ends, and the dual graph with the edge indices
