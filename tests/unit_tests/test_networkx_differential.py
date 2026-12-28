@@ -24,6 +24,7 @@ from pygraphc import (
     biconnected_components,
     connected_components,
     eccentricity,
+    min_cost_flow,
     multi_source_shortest_path_lengths,
     nodes_on_simple_paths,
     two_edge_connected_components,
@@ -242,6 +243,68 @@ def test_eccentricity_matches_networkx() -> None:
     expected = networkx.eccentricity(_networkx_graph(node_ids, edges, weights), v=0, weight="weight")
 
     assert eccentricity(node_ids, edges, weights, 0) == pytest.approx(expected)
+
+
+# ── Flows ──
+
+
+def _flow_instance(
+    seed: int, node_count: int, edge_count: int, highest_cost: int
+) -> tuple[list[int], list[tuple[int, int]], list[int], list[int], list[int]]:
+    """Random edges, parallel ones and self-loops included, and units of supply between random pairs of nodes."""
+    rng = random.Random(seed)
+    node_ids = list(range(node_count))
+    edges = [(rng.randrange(node_count), rng.randrange(node_count)) for _ in range(edge_count)]
+    capacities = [rng.randint(0, 4) for _ in edges]
+    costs = [rng.randint(-highest_cost // 4, highest_cost) for _ in edges]
+    supplies = [0] * node_count
+    for _ in range(rng.randint(0, node_count)):
+        supplies[rng.randrange(node_count)] += 1
+        supplies[rng.randrange(node_count)] -= 1
+    return node_ids, edges, capacities, costs, supplies
+
+
+def _networkx_flow_cost(
+    node_ids: list[int], edges: list[tuple[int, int]], capacities: list[int], costs: list[int], supplies: list[int]
+) -> int | None:
+    """The least cost by network simplex, None when infeasible."""
+    graph = networkx.MultiDiGraph()
+    graph.add_nodes_from((node_id, {"demand": -supply}) for node_id, supply in zip(node_ids, supplies, strict=True))
+    for (tail, head), capacity, cost in zip(edges, capacities, costs, strict=True):
+        graph.add_edge(tail, head, capacity=capacity, weight=cost)
+    try:
+        return int(networkx.network_simplex(graph)[0])
+    except networkx.NetworkXUnfeasible:
+        return None
+
+
+@pytest.mark.parametrize("highest_cost", [0, 1, 20, 10_000], ids=lambda highest_cost: f"cost_{highest_cost}")
+def test_min_cost_flows_match_networkx(highest_cost: int) -> None:
+    """Flows may differ on ties, their cost may not; about half of these instances are infeasible."""
+    infeasible_count = 0
+    for seed in range(250):
+        rng = random.Random(seed)
+        node_count = rng.randint(2, 14)
+        instance = _flow_instance(seed, node_count, rng.randint(1, 4 * node_count), highest_cost)
+
+        expected = _networkx_flow_cost(*instance)
+        result = min_cost_flow(*instance)
+
+        assert (None if result is None else result.total_cost) == expected, f"seed {seed}"
+        infeasible_count += expected is None
+    assert 50 <= infeasible_count <= 200
+
+
+def test_larger_min_cost_flow_matches_networkx() -> None:
+    """Large enough for several phases and price updates."""
+    instance = _flow_instance(3, node_count=600, edge_count=4_800, highest_cost=1_000)
+
+    expected = _networkx_flow_cost(*instance)
+    result = min_cost_flow(*instance)
+
+    assert expected is not None
+    assert result is not None
+    assert result.total_cost == expected
 
 
 # ── Reduction ──

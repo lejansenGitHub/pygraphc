@@ -91,14 +91,6 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
 - **Until then:** Python code in the prototype.
 - **Checked:** 2026-12-28, c35f4db.
 
-### Minimum-cost flow
-
-- **Missing:** a minimum-cost flow with integer capacities and costs on sparse graphs.
-- **Needed for:** the minimum number of bends of an orthogonal drawing for a fixed embedding.
-- **Until then:** scipy's `linprog`, which returns the same flows but grows with about n^2.9 on a grid.
-- **Decided:** to be built (2026-12-28).
-- **Checked:** 2026-12-28, c35f4db.
-
 ## Under evaluation
 
 Not known to be needed yet.

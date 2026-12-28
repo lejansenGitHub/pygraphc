@@ -40,6 +40,7 @@ from pygraphc._core import has_multi_terminal_edges as _has_multi_terminal_edges
 from pygraphc._core import in_degree_ctx as _in_degree_ctx
 from pygraphc._core import incident_edges_ctx as _incident_edges_ctx
 from pygraphc._core import incoming_edges_ctx as _incoming_edges_ctx
+from pygraphc._core import min_cost_flow_ctx as _min_cost_flow_ctx
 from pygraphc._core import multi_source_dijkstra_by_node_id as _multi_source_dijkstra_by_node_id
 from pygraphc._core import multi_source_dijkstra_ctx as _multi_source_dijkstra_ctx
 from pygraphc._core import neighbors_ctx as _neighbors_ctx
@@ -105,6 +106,7 @@ __all__ = [
     "Graph",
     "GraphView",
     "Leaf",
+    "MinCostFlow",
     "MultiGraph",
     "NodeId",
     "NodeIdT",
@@ -138,6 +140,7 @@ __all__ = [
     "k2_local_score",
     "leaves",
     "lift",
+    "min_cost_flow",
     "minimal_toggles",
     "multi_source_shortest_path_lengths",
     "nodes_on_simple_paths",
@@ -351,6 +354,21 @@ def eccentricity(
     if not lengths:
         return 0.0
     return max(lengths.values())
+
+
+def min_cost_flow(
+    node_ids: Sequence[NodeIdT],
+    edges: Sequence[tuple[NodeIdT, NodeIdT]],
+    capacities: Sequence[int],
+    costs: Sequence[int],
+    supplies: Sequence[int],
+) -> MinCostFlow | None:
+    """Return the integral flow of least total cost, or ``None`` when no feasible flow exists.
+
+    Edges are directed: (u, v) carries flow from u to v. See ``Graph.min_cost_flow``
+    for the arguments and every special case.
+    """
+    return Graph(node_ids, edges, directed=True).min_cost_flow(capacities, costs, supplies)
 
 
 # ── Phase 3: Composite algorithms ──
@@ -593,6 +611,19 @@ def _with_terminal_node_ids(
             (tuple(terminal_node_ids[:in_terminal_count]), tuple(terminal_node_ids[in_terminal_count:])),
         )
     return cast("tuple[NodeIdT, NodeIdT]", tuple(terminal_node_ids))
+
+
+@dataclass(frozen=True)
+class MinCostFlow:
+    """A flow of least total cost: ``edge_flows`` holds one int64 per edge index, so parallel edges stay apart."""
+
+    total_cost: int
+    edge_flows: memoryview
+
+    @classmethod
+    def from_buffer(cls, raw: tuple[int, bytes] | None) -> MinCostFlow | None:
+        """The result of ``min_cost_flow_ctx`` with its int64 byte buffer as a typed view."""
+        return None if raw is None else cls(raw[0], memoryview(raw[1]).cast("q"))
 
 
 @dataclass(frozen=True)
@@ -1521,6 +1552,43 @@ class Graph(Generic[NodeIdT, BranchIdT]):
             return 0.0
         return max(lengths.values())
 
+    def min_cost_flow(
+        self,
+        capacities: Sequence[int],
+        costs: Sequence[int],
+        supplies: Sequence[int],
+    ) -> MinCostFlow | None:
+        """Return the integral flow of least total cost, or ``None`` when no feasible flow exists.
+
+        ``capacities`` and ``costs`` hold one integer per edge index, ``supplies`` one per
+        node in the order of ``node_ids``. The flow of an edge lies between 0 and its capacity,
+        and what leaves a node minus what enters it is its supply: positive at a source,
+        negative at a sink. The same input gives the same flow in every process; which of
+        several flows of least cost it is may change between versions.
+
+        Pass int64 buffers (``array.array("q", ...)`` or a numpy ``int64`` array) to hand the
+        numbers to C as they are; other sequences are converted element by element first.
+
+        Costs may be negative; a cycle of negative cost, a self-loop included, then carries
+        flow up to its capacities even without any supply. A self-loop of cost 0 or more
+        stays empty. Every edge needs a finite capacity: for an edge without a bound, pass
+        one no flow can exceed, such as the sum of the positive supplies when no cost is negative.
+
+        Raises ``ValueError`` for a wrong length, a negative capacity or supplies that do not
+        sum to 0. Raises ``OverflowError`` instead of overflowing 64-bit arithmetic: when all
+        capacities and absolute supplies sum to 2**63 or more, when the largest absolute cost
+        times (number of nodes + 1) exceeds 2**58, when a node price leaves its range, which
+        takes costs close to that bound on long paths, or when the total cost exceeds int64.
+
+        **Known superlinear:** when all flow has to travel far, every price update opens the
+        way to the nearest sinks only, and the number of updates grows with the distance.
+        Example: on a lattice of four long rows with random costs, whose left half feeds its
+        right half, 4,000 nodes take 27 ms and 64,000 take 2.3 s, about n^1.6.
+        ``test_flow_over_long_distances_is_superlinear_on_a_narrow_lattice`` proves it.
+        """
+        self._require_directed("min_cost_flow")
+        return MinCostFlow.from_buffer(_min_cost_flow_ctx(self._graph_capsule, capacities, costs, supplies))
+
     def two_edge_connected_components(
         self,
     ) -> Generator[set[NodeIdT], None, None]:
@@ -2243,6 +2311,22 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         if not lengths:
             return 0.0
         return max(lengths.values())
+
+    def min_cost_flow(
+        self,
+        capacities: Sequence[int],
+        costs: Sequence[int],
+        supplies: Sequence[int],
+    ) -> MinCostFlow | None:
+        """Return the flow of least total cost under the masks, see ``Graph.min_cost_flow``.
+
+        The sequences keep their full length, and the entries of excluded edges and nodes are
+        ignored: the supplies of the remaining nodes must sum to 0. An excluded edge, an
+        edge at an excluded node and an edge with an excluded terminal have flow 0.
+        """
+        self._require_directed("min_cost_flow")
+        raw = _min_cost_flow_ctx(self._graph._graph_capsule, capacities, costs, supplies, *self._masks())
+        return MinCostFlow.from_buffer(raw)
 
 
 def for_each_edge_excluded(

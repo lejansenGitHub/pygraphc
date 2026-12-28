@@ -232,6 +232,16 @@ def dag_longest_path_ctx(
     terminal_mask: _Mask | None = None,
     /,
 ) -> list[_NodeIdT]: ...
+def min_cost_flow_ctx(
+    capsule: GraphCapsule[int],
+    capacities: Sequence[int],
+    costs: Sequence[int],
+    supplies: Sequence[int],
+    edge_mask: _Mask | None = None,
+    node_mask: _Mask | None = None,
+    terminal_mask: _Mask | None = None,
+    /,
+) -> tuple[int, bytes] | None: ...
 
 # ── Neighborhood queries on a parsed graph ──
 

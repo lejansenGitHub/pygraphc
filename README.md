@@ -706,8 +706,8 @@ graph.split_node(2, 9, terminals_to_new_node=[(1, 1)]).neighbors(9) # {2, 3}: on
 #### Methods not yet available on terminals
 
 The reduction family (`quotient_edges`, `series_parallel_reduce`,
-`series_parallel_state`) does not read terminals yet; `planar_embedding` reads
-terminal masks, but not multi-terminal edges. Methods whose kernel does not read terminals yet raise `NotImplementedError` on a
+`series_parallel_state`) does not read terminals yet; `planar_embedding` and
+`min_cost_flow` read terminal masks, but not multi-terminal edges. Methods whose kernel does not read terminals yet raise `NotImplementedError` on a
 graph with a multi-terminal edge and on a view with a terminal mask, instead of
 answering on part of the graph; `docs/multi_terminal-decisions.md` lists the stage
 that brings each. On graphs of two-terminal edges without a terminal mask they run as
@@ -1337,6 +1337,50 @@ dag_longest_path([1, 2, 3, 4], [(1, 2), (2, 3), (3, 4)])  # [1, 2, 3, 4]
 ```
 
 Uses topological sort + dynamic programming. Raises `ValueError` on cyclic graphs. 32-80x faster than networkx.
+
+### Minimum-cost flow
+
+Send flow from sources to sinks through a directed graph at the least total cost. Every edge has an integer capacity and an integer cost per unit, every node an integer supply: positive at a source, negative at a sink, 0 in between. The flow is integral.
+
+```python
+from array import array
+from pygraphc import Graph, min_cost_flow
+
+node_ids = [1, 2, 3]
+edges = [(1, 2), (2, 3), (1, 3), (1, 3)]    # the last two are parallel
+capacities = [2, 2, 1, 1]
+costs = [1, 1, 5, 1]
+supplies = [3, 0, -3]                       # one per node, in the order of node_ids
+
+result = min_cost_flow(node_ids, edges, capacities, costs, supplies)
+result.total_cost             # 5
+result.edge_flows.tolist()    # [2, 2, 0, 1]: one flow per edge index
+
+# No feasible flow is an answer, not an error
+min_cost_flow([1, 2], [(1, 2)], [1], [1], [2, -2])    # None
+
+# On a parsed graph and on masked views; int64 buffers are read in place
+graph = Graph(node_ids, edges, directed=True)
+graph.min_cost_flow(array("q", capacities), array("q", costs), array("q", supplies))
+graph.without_edges([3]).min_cost_flow([2, 2, 1, 1], [1, 1, 5, 1], [3, 0, -3]).total_cost    # 9
+```
+
+| Case | What happens |
+|------|--------------|
+| No feasible flow | the result is `None` |
+| Wrong length, negative capacity, supplies that do not sum to 0 | `ValueError` |
+| Values that are not integers | `TypeError` |
+| Negative costs | allowed; a cycle of negative cost carries flow up to its capacities, even without supply |
+| Self-loop | full when its cost is negative, else empty |
+| Several flows of least cost | one of them, the same in every process for the same input; another version may pick another one |
+| Edge without a bound | not supported: give it a capacity no flow can exceed |
+| Numbers too large for 64-bit arithmetic | `OverflowError`: all capacities and absolute supplies must sum to less than 2^63, and the largest absolute cost times (nodes + 1) must not exceed 2^58; a path of many edges with costs near that bound raises too |
+| Masked views | the sequences keep their full length and masked entries are ignored, so the supplies of the remaining nodes must sum to 0 |
+| Undirected graph, multi-terminal edges | `TypeError`, `NotImplementedError` |
+
+The solver is cost-scaling push-relabel (Goldberg and Tarjan) with partial augment-relabel (Király and Kovács) and Goldberg's price updates and price refinement. It takes 56 bytes per edge and 48 per node while it runs. Its time depends on the shape of the problem: on an Apple M5 Pro a million edges took 0.35 s where almost all flow stays local and 2.8 s on a square lattice with random costs, and it grows like n^1.0 to n^1.4 on seven of the shapes in `tests/performance_tests/flow_shapes.py`.
+
+**Known superlinear:** when all flow has to travel far, every price update opens the way to the nearest sinks only, and the number of updates grows with the distance. Example: on a lattice of four long rows with random costs, whose left half feeds its right half, 4,000 nodes take 27 ms and 64,000 take 2.3 s, about n^1.6. `test_flow_over_long_distances_is_superlinear_on_a_narrow_lattice` proves it.
 
 ### Edge-path enumeration (edge-disjoint paths)
 
