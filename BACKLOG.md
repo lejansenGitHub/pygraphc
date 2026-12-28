@@ -33,6 +33,18 @@ caller runs into the gap, checked against the code of that day, and removed by t
 - **Until then:** the caller walks the tree in Python.
 - **Checked:** 2026-12-28, c35f4db.
 
+### Self-loops in the provenance of a reduction
+
+- **Missing:** `reduce` lets a self-loop leave with its node, as documented, but the loop then appears nowhere in the
+  result: not in `provenance`, not in `dropped`, not in the folded nodes. A caller that expands the reduced graph again
+  loses the edge without a sign.
+- **Example:** `reduce(MultiGraph([0, 1, 2], {"e": (0, 1), "f": (1, 2), "loop": (1, 1)}), {0, 2})` returns
+  `Series(e, f)` between 0 and 2 and no trace of `"loop"`; the same for a loop on a pendant node. All three engines
+  agree. With the pendant action `keep` the loop survives on a pendant node, not on a series node.
+- **Needed for:** expanding a reduced graph back to every edge of the input.
+- **Until then:** the caller preserves every node that has a self-loop.
+- **Checked:** 2026-12-28, c35f4db.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
