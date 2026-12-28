@@ -91,6 +91,20 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
 - **Until then:** Python code in the prototype.
 - **Checked:** 2026-12-28, c35f4db.
 
+## Defects found on the way
+
+### Big-endian integer buffers are read in native byte order
+
+- **Wrong:** `is_int64_format` and `is_int32_format` (`_core_src/conversion/parse.h`) skip the byte order mark of a buffer
+  format, so edges in a `>i8` or `>i4` array are read with their bytes reversed. Mostly the result is an unknown node id
+  and a misleading `ValueError`; if the reversed number is a node id, the edge silently goes to the wrong node.
+- **Example:** `edges = np.array([[0, 1]], dtype=">i8")`, then
+  `list(Graph([0, 1, 2**56], edges).connected_components())` returns `[{0, 2**56}, {1}]` instead of `[{0, 1}, {2**56}]`.
+- **Possible fix:** accept native formats only and let any other buffer take the item-by-item conversion, as
+  `parse_int64_list` does.
+- **Until then:** the caller converts with `edges.astype("int64")`.
+- **Checked:** 2026-12-29, d46cbf1.
+
 ## Under evaluation
 
 Not known to be needed yet.
