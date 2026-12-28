@@ -3,8 +3,9 @@ title: Three houses and three wells
 category: unit_tests
 description: >-
   The graph K3,3: each of three nodes on the left is joined to each of three on the right. Its nine edges stay
-  within the limit of 3 * 6 - 6 = 12, so counting does not decide it. The search has to run and find the
-  contradiction.
+  within the general limit of 3 * 6 - 6 = 12 that is checked first, so the search has to run and find the
+  contradiction. Counting would only settle it with the sharper limit for graphs without triangles, 2 * 6 - 4
+  = 8.
 graph:
   nodes:
     - {id: a, x: 0, y: 0}
