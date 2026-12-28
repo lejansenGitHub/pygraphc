@@ -24,6 +24,15 @@ caller runs into the gap, checked against the code of that day, and removed by t
 - **Until then:** the caller builds a second graph.
 - **Checked:** 2026-12-28, c35f4db.
 
+### Traversal order with parents
+
+- **Missing:** a breadth-first traversal from a chosen root that also returns the parent of every node, or the edge
+  index it was reached by. `bfs` returns the order only.
+- **Needed for:** passing values up or down a tree, for example the tree that `critical_edges`, `component_labels` and
+  `quotient_edges` give for the parts of a graph joined by single edges.
+- **Until then:** the caller walks the tree in Python.
+- **Checked:** 2026-12-28, c35f4db.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
