@@ -67,6 +67,7 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
   system) for a multigraph with parallel edges and self-loops.
 - **Needed for:** the faces of a planar graph; adding the edges of a non-planar one by shortest paths in the dual.
 - **Until then:** the `planarity` package from PyPI, in a prototype only.
+- **Decided:** to be built (2026-12-28).
 - **Checked:** 2026-12-28, c35f4db.
 
 ### Planar subgraph in one pass
@@ -92,7 +93,8 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
 
 - **Missing:** a minimum-cost flow with integer capacities and costs on sparse graphs.
 - **Needed for:** the minimum number of bends of an orthogonal drawing for a fixed embedding.
-- **Until then:** OR-Tools, in a prototype only.
+- **Until then:** scipy's `linprog`, which returns the same flows but grows with about n^2.9 on a grid.
+- **Decided:** to be built (2026-12-28).
 - **Checked:** 2026-12-28, c35f4db.
 
 ## Under evaluation
