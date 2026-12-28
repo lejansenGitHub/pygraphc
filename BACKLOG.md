@@ -45,6 +45,18 @@ caller runs into the gap, checked against the code of that day, and removed by t
 - **Until then:** the caller preserves every node that has a self-loop.
 - **Checked:** 2026-12-28, c35f4db.
 
+### All series chains of a provenance tree in linear time
+
+- **Missing:** `series_chain` walks the whole subtree on every call to find the nodes each piece spans. Calling it
+  level by level down a nested tree is therefore quadratic in the depth, though every tree node lies on one chain only.
+- **Example:** edges `(0, 1)` and for each `i` from 0 to `n - 1` `(i + 1, i + 2)` and `(i + 2, 0)`, reduced with
+  `{0, 1}` preserved, then `series_chain` on the series child of every nested `Parallel`: 73, 299, 1241 and 5144 ms for
+  `n` = 250, 500, 1000 and 2000. The reduction itself is linear with the engines `c` and `moves`.
+- **Needed for:** expanding a reduced graph back to its edges, in order.
+- **Until then:** the caller computes the spanned nodes once and walks the chains itself.
+- **Possible shape:** the chains of a whole tree in one call, or the spanned nodes as an argument to reuse.
+- **Checked:** 2026-12-28, c35f4db.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
