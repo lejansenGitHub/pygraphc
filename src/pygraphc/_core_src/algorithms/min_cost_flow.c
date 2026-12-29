@@ -15,7 +15,7 @@
  * deficits along admissible arcs, the residual ones of negative reduced cost, lowering
  * the price of a node that has none (refine). Prices only fall.
  *
- * Known superlinear, about n^1.6: all flow has to travel far, to sinks at many different
+ * Known superlinear, n^1.6 to n^1.9: all flow has to travel far, to sinks at many different
  * path costs. A price update opens the way only to the sinks at the nearest of these price
  * levels, so the number of updates grows with the number of levels. Example: a narrow
  * lattice, four long rows with random costs whose left half feeds the right half, takes

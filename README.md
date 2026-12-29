@@ -1380,7 +1380,7 @@ graph.without_edges([3]).min_cost_flow([2, 2, 1, 1], [1, 1, 5, 1], [3, 0, -3]).t
 
 The solver is cost-scaling push-relabel (Goldberg and Tarjan) with partial augment-relabel (Király and Kovács) and Goldberg's price updates and price refinement. It takes 56 bytes per edge and 48 per node while it runs. Its time depends on the shape of the problem: on an Apple M5 Pro a million edges took 0.06 s where almost all flow stays local and 2.7 s on a square lattice with random costs, and it grows like n^1.0 to n^1.4 on seven of the shapes in `tests/performance_tests/flow_shapes.py`.
 
-**Known superlinear**, about n^1.6: all flow has to travel far, to sinks at many different path costs. The algorithm opens the way to them one price level after the other, and each level costs a search. Example: on a narrow lattice, four long rows with random costs whose left half feeds the right half, 4,000 nodes take 28 ms and 64,000 take 2.6 s. `test_flow_over_long_distances_is_superlinear_on_a_narrow_lattice` proves it.
+**Known superlinear**, n^1.6 to n^1.9: all flow has to travel far, to sinks at many different path costs. The algorithm opens the way to them one price level after the other, and each level costs a search. Example: on a narrow lattice, four long rows with random costs whose left half feeds the right half, takes 28 ms at 4,000 nodes, 0.36 s at 16,000 and 2.6 s at 64,000. `test_flow_over_long_distances_is_superlinear_on_a_narrow_lattice` proves it.
 
 ### Edge-path enumeration (edge-disjoint paths)
 

@@ -29,7 +29,7 @@ KNOWN_SUPERLINEAR: dict[str, tuple[float, str]] = {
     "series_chain_descent/ladder": (2.3, "quadratic: every call walks the whole subtree to find the nodes it spans"),
     "flow/min_cost_flow/narrow_lattice": (
         1.95,
-        "about n^1.6 to n^1.7: each price update opens the way to the nearest sinks only, so far flow needs many",
+        "n^1.6 to n^1.9: each price update serves only the sinks at the nearest path costs, of which there are many",
     ),
     "cycle_basis/lattice": (1.9, "inherent: a fundamental cycle basis of a lattice has total length ~n^1.5"),
     "connected_components/singletons": (GC_LIMIT, GC_BOUND),
