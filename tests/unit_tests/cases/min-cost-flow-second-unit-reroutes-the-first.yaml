@@ -1,0 +1,24 @@
+id: min-cost-flow-second-unit-reroutes-the-first
+title: The second unit sends the first one another way
+category: unit_tests
+description: >-
+  A single unit would go s, a, b, t for 1 + 1 + 1 = 3. With two units every edge at s and at t is needed, since each
+  holds one unit. So one goes through a and one through b, and the edge between them, cheap as it is, stays
+  empty.
+directed: true
+graph:
+  nodes:
+    - {id: s, x: 0, y: 1, supply: 2}
+    - {id: a, x: 2, y: 0, supply: 0}
+    - {id: b, x: 2, y: 2, supply: 0}
+    - {id: t, x: 4, y: 1, supply: -2}
+  edges:
+    - {id: e1, from: s, to: a, capacity: 1, cost: 1}
+    - {id: e2, from: s, to: b, capacity: 1, cost: 3}
+    - {id: e3, from: a, to: b, capacity: 1, cost: 1}
+    - {id: e4, from: a, to: t, capacity: 1, cost: 4}
+    - {id: e5, from: b, to: t, capacity: 1, cost: 1}
+expected:
+  feasible: true
+  total_cost: 9
+  flow: {e1: 1, e2: 1, e3: 0, e4: 1, e5: 1}

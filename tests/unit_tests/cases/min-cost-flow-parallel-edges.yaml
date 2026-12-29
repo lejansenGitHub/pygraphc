@@ -1,0 +1,20 @@
+id: min-cost-flow-parallel-edges
+title: Parallel edges fill up in the order of their costs
+category: unit_tests
+description: >-
+  Three edges lead from s to t, each with room for two units, at 3, 1 and 2 per unit. Of the three units, two take the
+  cheapest edge e2 and one the next cheapest e3. The result names the flow of every edge, so parallel edges stay
+  apart.
+directed: true
+graph:
+  nodes:
+    - {id: s, supply: 3}
+    - {id: t, supply: -3}
+  edges:
+    - {id: e1, from: s, to: t, capacity: 2, cost: 3}
+    - {id: e2, from: s, to: t, capacity: 2, cost: 1}
+    - {id: e3, from: s, to: t, capacity: 2, cost: 2}
+expected:
+  feasible: true
+  total_cost: 4
+  flow: {e1: 0, e2: 2, e3: 1}
