@@ -148,9 +148,18 @@ def assert_scales_quadratically(case: str, scaling: Scaling) -> None:
 
     Below the floor the case has been fixed; its test then becomes ``assert_scales_linearly`` and its entry goes.
     """
+    _assert_known_case(case, scaling, QUADRATIC_FLOOR, "quadratic")
+
+
+def assert_scales_superlinearly(case: str, scaling: Scaling) -> None:
+    """Prove a known case between linear and quadratic: above ``LINEAR_LIMIT`` and within its ratchet limit."""
+    _assert_known_case(case, scaling, LINEAR_LIMIT, "superlinear")
+
+
+def _assert_known_case(case: str, scaling: Scaling, exponent_floor: float, growth: str) -> None:
     exponent_limit, cause = KNOWN_SUPERLINEAR[case]
-    print(f"\n  {case}: {scaling} [quadratic, limit {exponent_limit}]")  # noqa: T201 — the calibration record
-    assert scaling.exponent >= QUADRATIC_FLOOR, (
-        f"{case} is no longer quadratic: {scaling}. Assert that it scales linearly and delete its entry."
+    print(f"\n  {case}: {scaling} [{growth}, limit {exponent_limit}]")  # noqa: T201 — the calibration record
+    assert scaling.exponent >= exponent_floor, (
+        f"{case} is no longer {growth}: {scaling}. Assert that it scales linearly and delete its entry."
     )
     assert scaling.exponent <= exponent_limit, f"{case} scales worse than n^{exponent_limit}: {scaling} {cause}"

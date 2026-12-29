@@ -60,6 +60,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `memoryview`s, `None` for a graph that is not planar. Parallel edges, self-loops,
   isolated nodes and several components are supported; following
   `next_terminal[terminal ^ 1]` walks along a face.
+- `min_cost_flow(node_ids, edges, capacities, costs, supplies)`, also on `Graph` and
+  `GraphView`: the integral flow of least total cost on a directed graph, as a
+  `MinCostFlow` with `total_cost` and one int64 per edge index in `edge_flows`, or
+  `None` when no feasible flow exists. Negative costs, parallel edges and self-loops are
+  allowed; numbers that would overflow 64-bit arithmetic raise `OverflowError`. The C
+  kernel is cost-scaling push-relabel with partial augment-relabel, global price
+  updates and price refinement. On graphs with multi-terminal edges it raises
+  `NotImplementedError`. Known superlinear when all flow has to travel far: n^1.6 to
+  n^1.9 on a long lattice of four rows, named in the docstring and proven by a complexity test.
 - Two known quadratic cases are named in the docstrings of what causes them and
   proven by complexity tests, both on a ladder: `reduce(..., engine="rounds")`
   takes as many rounds as nodes and searches all nodes in each, and a descent

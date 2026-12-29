@@ -43,7 +43,7 @@ touches and how their tests came out.
 |---|----------|-------|
 | O1 | Terminals whose node is unknown: rejected at construction, as edges with an unknown endpoint are today; "not connected" is a mask. | implemented as recommended, listed as edge case 7 |
 | O2 | A "touching" relation (an edge with a terminal at a node of a component it is not a member of). | not part of the first pull request |
-| O3 | What these mean on edges with terminals: `quotient_edges`, `series_parallel_reduce`, `series_parallel_state` (the reduction, step E), `planar_embedding`. The neighborhood queries, `cycle_basis`, `is_multigraph`, `with_edges`, `split_node`, `bcc_edge_labels` and `all_edge_paths` are decided (D24 to D28). | open; until decided they raise `NotImplementedError` on a graph with multi-terminal edges instead of answering |
+| O3 | What these mean on edges with terminals: `quotient_edges`, `series_parallel_reduce`, `series_parallel_state` (the reduction, step E), `planar_embedding`, `min_cost_flow`. The neighborhood queries, `cycle_basis`, `is_multigraph`, `with_edges`, `split_node`, `bcc_edge_labels` and `all_edge_paths` are decided (D24 to D28). | open; until decided they raise `NotImplementedError` on a graph with multi-terminal edges instead of answering |
 
 ## Implementation notes
 

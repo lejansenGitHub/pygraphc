@@ -65,6 +65,9 @@ PYGRAPHC_INTERNAL PyObject *py_dag_longest_path_ctx(PyObject *self, PyObject *ar
 /* planarity.c */
 PYGRAPHC_INTERNAL PyObject *py_planar_embedding_ctx(PyObject *self, PyObject *args);
 
+/* flows.c */
+PYGRAPHC_INTERNAL PyObject *py_min_cost_flow_ctx(PyObject *self, PyObject *args);
+
 /* queries.c */
 PYGRAPHC_INTERNAL PyObject *py_neighbors_ctx(PyObject *self, PyObject *args);
 PYGRAPHC_INTERNAL PyObject *py_predecessors_ctx(PyObject *self, PyObject *args);

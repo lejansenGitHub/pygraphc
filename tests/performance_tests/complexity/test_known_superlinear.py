@@ -4,6 +4,7 @@ import pytest
 
 from performance_tests.complexity import (
     test_directed_scaling,
+    test_flow_scaling,
     test_multi_terminal_scaling,
     test_reduction_scaling,
     test_undirected_scaling,
@@ -41,7 +42,18 @@ def _all_cases() -> set[str]:
         for operation in [*test_multi_terminal_scaling.OPERATIONS, "parse"]
         for shape in test_multi_terminal_scaling.SHAPES
     }
-    return undirected | parsing | directed | reduction | folds | partitions | multi_terminal | {"all_edge_paths/path"}
+    flows = {f"flow/min_cost_flow/{shape}" for shape in [*test_flow_scaling.SHAPES, "narrow_lattice"]}
+    return (
+        undirected
+        | parsing
+        | directed
+        | reduction
+        | folds
+        | partitions
+        | multi_terminal
+        | flows
+        | {"all_edge_paths/path"}
+    )
 
 
 def test_every_known_case_exists() -> None:

@@ -122,6 +122,11 @@ static PyMethodDef methods[] = {
      "Cyclic order of the terminals around every node of a planar drawing, None when the graph is not planar:\n"
      "int32 per node index, one terminal at the node, and int32 per terminal, the next one around its node.\n"
      "Edge e has terminals 2e and 2e + 1; -1 marks a node without an edge and an edge that is left out."},
+    {"min_cost_flow_ctx", py_min_cost_flow_ctx, METH_VARARGS,
+     "min_cost_flow_ctx(capsule, capacities, costs, supplies[, edge_mask, node_mask, terminal_mask])\n"
+     "    -> (total_cost, bytes) or None\n\n"
+     "Minimum-cost flow of a directed graph: its cost and one int64 flow per edge index, None when infeasible.\n"
+     "An int64 buffer is read in place; a sequence is converted first."},
     {"component_labels_ctx", py_component_labels_ctx, METH_VARARGS,
      "component_labels_ctx(capsule[, edge_mask, node_mask]) -> bytes\n\n"
      "int32 per node index: the smallest node index of its connected component, -1 for an excluded node."},
