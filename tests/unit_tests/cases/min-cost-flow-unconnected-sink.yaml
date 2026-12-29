@@ -1,0 +1,18 @@
+id: min-cost-flow-unconnected-sink
+title: No way leads to the sink
+category: unit_tests
+description: >-
+  One unit starts at s and must arrive at t, but the edges form two separate parts and t lies in the other one. The
+  supplies sum to 0 as they should, so the input is valid, and still there is no feasible flow.
+directed: true
+graph:
+  nodes:
+    - {id: s, x: 0, y: 0, supply: 1}
+    - {id: a, x: 1, y: 0, supply: 0}
+    - {id: b, x: 0, y: 1, supply: 0}
+    - {id: t, x: 1, y: 1, supply: -1}
+  edges:
+    - {id: e1, from: s, to: a, capacity: 1, cost: 1}
+    - {id: e2, from: b, to: t, capacity: 1, cost: 1}
+expected:
+  feasible: false

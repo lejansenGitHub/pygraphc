@@ -1,0 +1,20 @@
+id: min-cost-flow-cheaper-detour
+title: The detour is cheaper than the direct edge
+category: unit_tests
+description: >-
+  Three units go from s to t. The direct edge could carry them all at 5 per unit, but the two edges through a cost
+  only 1 + 2 = 3 together. What counts is the cost of the whole way, not the number of its edges.
+directed: true
+graph:
+  nodes:
+    - {id: s, x: 0, y: 1, supply: 3}
+    - {id: a, x: 1, y: 0, supply: 0}
+    - {id: t, x: 2, y: 1, supply: -3}
+  edges:
+    - {id: e1, from: s, to: t, capacity: 3, cost: 5}
+    - {id: e2, from: s, to: a, capacity: 3, cost: 1}
+    - {id: e3, from: a, to: t, capacity: 3, cost: 2}
+expected:
+  feasible: true
+  total_cost: 9
+  flow: {e1: 0, e2: 3, e3: 3}

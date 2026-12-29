@@ -1,0 +1,22 @@
+id: min-cost-flow-cheap-route-fills-up
+title: The cheap route fills up and the rest takes the dearer one
+category: unit_tests
+description: >-
+  Five units go from s to t. The way through a costs 2 per unit but holds only three units, so the other two
+  go through b at 4 per unit.
+directed: true
+graph:
+  nodes:
+    - {id: s, x: 0, y: 1, supply: 5}
+    - {id: a, x: 2, y: 0, supply: 0}
+    - {id: b, x: 2, y: 2, supply: 0}
+    - {id: t, x: 4, y: 1, supply: -5}
+  edges:
+    - {id: e1, from: s, to: a, capacity: 3, cost: 1}
+    - {id: e2, from: a, to: t, capacity: 3, cost: 1}
+    - {id: e3, from: s, to: b, capacity: 5, cost: 2}
+    - {id: e4, from: b, to: t, capacity: 5, cost: 2}
+expected:
+  feasible: true
+  total_cost: 14
+  flow: {e1: 3, e2: 3, e3: 2, e4: 2}
