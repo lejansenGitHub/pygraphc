@@ -306,6 +306,36 @@ def test_numbers_just_inside_the_range_are_solved_exactly() -> None:
     assert result.total_cost == cost
 
 
+def _instance_near_the_cost_bound(seed: int) -> tuple[int, Edges, list[int], list[int], list[int]]:
+    """A feasible instance on a path in both directions with chords, costs up to the largest one allowed."""
+    rng = random.Random(seed)
+    node_count = rng.randint(20, 60)
+    edges = [(node_id, node_id + 1) for node_id in range(node_count - 1)]
+    edges += [(head, tail) for tail, head in edges]
+    edges += [(rng.randrange(node_count), rng.randrange(node_count)) for _ in range(node_count // 2)]
+    capacities = [rng.randint(0, 20) for _ in edges]
+    largest_cost = 2**58 // (node_count + 1) // rng.choice([1, 2, 4])
+    costs = [rng.choice([-largest_cost, 0, largest_cost, rng.randint(0, largest_cost)]) for _ in edges]
+    supplies = [0] * node_count
+    for (tail, head), capacity in zip(edges, capacities, strict=True):
+        flow = rng.randint(0, capacity)
+        supplies[tail] += flow
+        supplies[head] -= flow
+    return node_count, edges, capacities, costs, supplies
+
+
+@pytest.mark.parametrize("seed", [182, 252, 444, 1_021, 10_281_122])
+def test_costs_near_the_bound_are_solved(seed: int) -> None:
+    """The search for an optimal flow must not itself run out of the range that the answer fits into.
+
+    The first four were refused when the finest epsilon was tried first with prices from 0 down. The last one runs out
+    of range in that attempt even with the whole range below it, and is solved without the attempt.
+    """
+    instance = _instance_near_the_cost_bound(seed)
+
+    _assert_optimal(*instance, _solve(*instance))
+
+
 # ── Input buffers ──
 
 

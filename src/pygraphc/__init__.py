@@ -1580,10 +1580,11 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         times (number of nodes + 1) exceeds 2**58, when a node price leaves its range, which
         takes costs close to that bound on long paths, or when the total cost exceeds int64.
 
-        **Known superlinear:** when all flow has to travel far, every price update opens the
-        way to the nearest sinks only, and the number of updates grows with the distance.
-        Example: on a lattice of four long rows with random costs, whose left half feeds its
-        right half, 4,000 nodes take 27 ms and 64,000 take 2.3 s, about n^1.6.
+        **Known superlinear**, about n^1.6: all flow has to travel far, to sinks at many
+        different path costs. The algorithm opens the way to them one price level after the
+        other, and each level costs a search. Example: on a narrow lattice, four long rows
+        with random costs whose left half feeds the right half, 16,000 sinks have 11,000
+        price levels; there 4,000 nodes take 28 ms and 64,000 take 2.6 s.
         ``test_flow_over_long_distances_is_superlinear_on_a_narrow_lattice`` proves it.
         """
         self._require_directed("min_cost_flow")

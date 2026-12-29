@@ -15,11 +15,12 @@
  * deficits along admissible arcs, the residual ones of negative reduced cost, lowering
  * the price of a node that has none (refine). Prices only fall.
  *
- * Known superlinear: when all flow has to travel far, every price update opens the way to
- * the nearest deficits only, and the number of updates grows with the distance. Example:
- * a lattice of four long rows with random costs, whose left half feeds its right half,
- * takes 27 ms at 4,000 nodes and 2.3 s at 64,000, about n^1.6. Raising epsilon in the
- * first phase (refine) removes this on paths, not on wider graphs.
+ * Known superlinear, about n^1.6: all flow has to travel far, to sinks at many different
+ * path costs. A price update opens the way only to the sinks at the nearest of these price
+ * levels, so the number of updates grows with the number of levels. Example: a narrow
+ * lattice, four long rows with random costs whose left half feeds the right half, takes
+ * 28 ms at 4,000 nodes and 2.6 s at 64,000. Raising epsilon in the first phase
+ * (first_phase) merges levels, which suffices on paths but not on wider graphs.
  */
 #include "min_cost_flow.h"
 #include "min_heap.h"
@@ -30,10 +31,12 @@
 /* Arc scans refine_prices may spend, and spend between two topological orders, per arc of the network. */
 #define REFINEMENT_SCANS 16
 #define SCANS_PER_ORDER 2
-/* Price updates after which the first phase raises epsilon. */
+/* Price updates the first phase spends at the finest epsilon, and later between two raises of epsilon (see first_phase). */
+#define FINE_UPDATES 8
 #define UPDATES_PER_RAISE 32
 
-/* Scaled costs lie within +-COST_LIMIT and prices within -PRICE_LIMIT .. 0, so no sum of a few of them overflows. */
+/* Scaled costs lie within +-COST_LIMIT and prices within +-PRICE_LIMIT, so no sum of a few of them overflows. Prices only
+ * fall, so they start at PRICE_LIMIT. */
 #define COST_LIMIT ((int64_t)1 << 58)
 #define PRICE_LIMIT ((int64_t)1 << 61)
 /* Doubles hold every integer up to here exactly. */
@@ -41,7 +44,7 @@
 
 #define NOT_QUEUED (-1)
 
-typedef enum { FLOW_FAILED = -1, FLOW_SOLVED = 0, FLOW_INFEASIBLE = 1 } FlowStatus;
+typedef enum { FLOW_FAILED = -1, FLOW_SOLVED = 0, FLOW_INFEASIBLE = 1, FLOW_PRICE_OUT_OF_RANGE = 2 } FlowStatus;
 
 typedef struct {
     int64_t cost;      /* scaled; the two arcs of an edge have opposite costs */
@@ -61,13 +64,17 @@ typedef struct {
     int first_in_queue;    /* -1 when the queue is empty */
     int last_in_queue;
     int64_t epsilon;
-    int64_t relabels_since_update;
+    int64_t relabel_scans_since_update;
     MinHeap heap;          /* of update_prices; between updates its two int arrays are free for others */
     int *node_scratch;
 } ResidualNetwork;
 
 static inline int64_t reduced_cost(const ResidualNetwork *network, int tail, const ResidualArc *arc) {
     return arc->cost + network->price[tail] - network->price[arc->head];
+}
+
+static void raise_costs_too_large(void) {
+    PyErr_SetString(PyExc_OverflowError, "costs are too large for a graph of this size: node prices would exceed 64 bits");
 }
 
 /* ── Queue of nodes, each at most once ── */
@@ -88,11 +95,6 @@ static inline int dequeue(ResidualNetwork *network) {
 }
 
 /* ── Prices ── */
-
-static FlowStatus price_out_of_range(void) {
-    PyErr_SetString(PyExc_OverflowError, "costs are too large for a graph of this size: node prices would exceed 64 bits");
-    return FLOW_FAILED;
-}
 
 /* How far the reduced cost of an arc lies above what epsilon-optimality demands. */
 static inline int64_t slack(const ResidualNetwork *network, int tail, const ResidualArc *arc) {
@@ -260,21 +262,22 @@ static FlowStatus update_prices(ResidualNetwork *network) {
         }
     }
     if (unreached_excess_count > 0) return FLOW_INFEASIBLE;
-    if (last_distance > (double)DISTANCE_LIMIT || last_distance > (double)(PRICE_LIMIT / network->epsilon)) return price_out_of_range();
+    if (last_distance > (double)DISTANCE_LIMIT || last_distance > (double)(2 * PRICE_LIMIT / network->epsilon)) return FLOW_PRICE_OUT_OF_RANGE;
     for (int node = 0; node < network->node_count; node++) {
         double steps = heap->distance[node] < last_distance ? heap->distance[node] : last_distance;
         network->price[node] -= (int64_t)steps * network->epsilon;
-        if (network->price[node] < -PRICE_LIMIT) return price_out_of_range();
+        if (network->price[node] < -PRICE_LIMIT) return FLOW_PRICE_OUT_OF_RANGE;
         network->current_arc[node] = network->first_arc[node];
     }
     while (reached_excess_count > 0) enqueue(network, reached_excesses[--reached_excess_count]);
-    network->relabels_since_update = 0;
+    network->relabel_scans_since_update = 0;
     return FLOW_SOLVED;
 }
 
-/* One relabel per node pays for the search, which costs about as much. */
+/* Relabels that scanned every arc once pay for the search. Counting relabels instead would let a node of high degree scan
+ * its arcs once per node of the graph. */
 static inline int needs_price_update(const ResidualNetwork *network) {
-    return network->relabels_since_update > network->node_count;
+    return network->relabel_scans_since_update > network->first_arc[network->node_count];
 }
 
 /*
@@ -295,8 +298,8 @@ static FlowStatus relabel(ResidualNetwork *network, int node, int entering_arc) 
     if (smallest == INT64_MAX) return FLOW_INFEASIBLE;
     network->price[node] -= smallest + network->epsilon;
     network->current_arc[node] = network->first_arc[node];
-    network->relabels_since_update++;
-    return network->price[node] < -PRICE_LIMIT ? price_out_of_range() : FLOW_SOLVED;
+    network->relabel_scans_since_update += network->first_arc[node + 1] - network->first_arc[node];
+    return network->price[node] < -PRICE_LIMIT ? FLOW_PRICE_OUT_OF_RANGE : FLOW_SOLVED;
 }
 
 /* ── Moving flow ── */
@@ -380,39 +383,54 @@ static void open_phase(ResidualNetwork *network, int is_first_phase) {
     saturate_arcs_below(network, 0);
 }
 
-/*
- * One phase: move every excess to a deficit, which makes the flow epsilon-optimal and
- * meet every supply. A phase that needs many price updates moves flow over long distances,
- * and each update opens the way to the nearest deficits only. The first phase then
- * raises epsilon up to largest_epsilon: the coarser steps reach many deficits at once,
- * and the phases after it make up for the lost precision.
- */
-static FlowStatus refine(ResidualNetwork *network, int is_first_phase, int64_t largest_epsilon) {
-    open_phase(network, is_first_phase);
-    int update_count = 1;
+/* One phase at a fixed epsilon: move every excess to a deficit, which makes the flow epsilon-optimal and meet every supply. */
+static FlowStatus move_excesses(ResidualNetwork *network, int64_t largest_update_count) {
     FlowStatus status = update_prices(network);
+    int64_t update_count = 1;
     while (status == FLOW_SOLVED && network->first_in_queue >= 0) {
         int start = network->first_in_queue;
-        if (network->excess[start] <= 0) {
-            dequeue(network);
-        } else if (needs_price_update(network)) {
-            if (is_first_phase && update_count++ % UPDATES_PER_RAISE == 0 && network->epsilon <= largest_epsilon / SCALING_FACTOR)
-                network->epsilon *= SCALING_FACTOR;
-            status = update_prices(network);
-        } else {
-            status = augment_from(network, start);
-        }
+        if (network->excess[start] <= 0) dequeue(network);
+        else if (!needs_price_update(network)) status = augment_from(network, start);
+        else if (update_count++ < largest_update_count) status = update_prices(network);
+        else break;
     }
     return status;
 }
 
 /*
- * The largest epsilon worth raising to: one step then exceeds the cost of any path. It
- * leaves room for a path through all nodes to fall by one step per node.
+ * The first phase, which chooses epsilon as it goes. To the algorithm, a free path of h
+ * arcs costs up to h * epsilon, so with a coarse epsilon a long free way around loses
+ * against a costly arc, and later phases reroute that flow cycle by cycle. The phase
+ * therefore tries the finest epsilon first, with which the flow it ends with is optimal.
+ *
+ * It gives up after FINE_UPDATES price updates, because at the finest epsilon every
+ * update serves only the sinks at the next lowest path cost. With few different path
+ * costs that soon ends: a brick wall with one unit per corner took 3 to 5 updates from
+ * 4,000 to a million nodes and 6 at 4 million. With many it would take one update per path
+ * cost, which 8 cuts short; the failed attempt then adds at most about half to the time.
+ *
+ * After that epsilon is coarse, and coarser still while the flow has to travel far:
+ * larger steps reach many deficits per update, and later phases make up for the lost precision.
  */
-static int64_t largest_useful_epsilon(int64_t largest_scaled_cost, int node_count) {
-    int64_t limit = PRICE_LIMIT / 8 / ((int64_t)node_count + 1);
-    return largest_scaled_cost > limit / ((int64_t)node_count + 1) ? limit : largest_scaled_cost * ((int64_t)node_count + 1);
+static FlowStatus first_phase(ResidualNetwork *network, int64_t largest_scaled_cost, int tries_finest_epsilon) {
+    int64_t slots = (int64_t)network->node_count + 1;
+    int64_t coarse_epsilon = (largest_scaled_cost - 1) / SCALING_FACTOR + 1;
+    int64_t largest_epsilon = PRICE_LIMIT / 8 / slots;   /* a path through all nodes can still fall by one step per node */
+    if (largest_scaled_cost < largest_epsilon / slots) largest_epsilon = largest_scaled_cost * slots;
+    open_phase(network, 1);
+    network->epsilon = largest_scaled_cost / (DISTANCE_LIMIT / slots) + 1;   /* no path is longer than DISTANCE_LIMIT steps */
+    FlowStatus status = FLOW_SOLVED;
+    if (tries_finest_epsilon && network->epsilon < coarse_epsilon) {
+        status = move_excesses(network, FINE_UPDATES);
+        if (status != FLOW_SOLVED || network->first_in_queue < 0) return status;
+    }
+    if (network->epsilon < coarse_epsilon) network->epsilon = coarse_epsilon;
+    while (1) {
+        int may_raise = network->epsilon <= largest_epsilon / SCALING_FACTOR;
+        status = move_excesses(network, may_raise ? UPDATES_PER_RAISE : INT64_MAX);
+        if (status != FLOW_SOLVED || network->first_in_queue < 0) return status;
+        network->epsilon *= SCALING_FACTOR;
+    }
 }
 
 /* ── From the problem to the network and back ── */
@@ -469,7 +487,7 @@ static int check_problem(const FlowProblem *problem, uint64_t *largest_cost) {
         PyErr_Format(PyExc_ValueError, "supplies must sum to 0, got %lld", (long long)balance);
         return -1;
     }
-    if (*largest_cost > (uint64_t)COST_LIMIT / ((uint64_t)problem->node_count + 1)) { price_out_of_range(); return -1; }
+    if (*largest_cost > (uint64_t)COST_LIMIT / ((uint64_t)problem->node_count + 1)) { raise_costs_too_large(); return -1; }
     return 0;
 }
 
@@ -488,7 +506,7 @@ static int allocate_network(ResidualNetwork *network, int node_count, Py_ssize_t
     network->first_arc = (int *)calloc(slots + 1, sizeof(int));
     network->arcs = (ResidualArc *)malloc((2 * (size_t)edge_count + 1) * sizeof(ResidualArc));
     network->excess = (int64_t *)calloc(slots, sizeof(int64_t));
-    network->price = (int64_t *)calloc(slots, sizeof(int64_t));
+    network->price = (int64_t *)malloc(slots * sizeof(int64_t));
     network->current_arc = (int *)malloc(slots * sizeof(int));
     network->next_in_queue = (int *)malloc(slots * sizeof(int));
     network->node_scratch = (int *)malloc(slots * sizeof(int));
@@ -502,7 +520,7 @@ static int allocate_network(ResidualNetwork *network, int node_count, Py_ssize_t
 }
 
 /*
- * Fill the network with zero flow and zero prices, and write the forward arc of
+ * Fill the network with zero flow and equal prices, and write the forward arc of
  * every network edge to arc_by_edge. The arcs of node v are counted two slots ahead, so
  * that filling them moves first_arc[v + 1] from the start of v to its end.
  */
@@ -518,6 +536,7 @@ static void build_network(const FlowProblem *problem, ResidualNetwork *network, 
     for (int node = 0; node < problem->node_count; node++) {
         next_arc[node + 1] += next_arc[node];
         network->next_in_queue[node] = NOT_QUEUED;
+        network->price[node] = PRICE_LIMIT;
         if (!problem->node_mask || !problem->node_mask[node]) network->excess[node] = problem->supplies[node];
     }
     for (Py_ssize_t edge = 0; edge < edges->edge_count; edge++) {
@@ -547,23 +566,37 @@ static int read_flows(const FlowProblem *problem, const ResidualNetwork *network
     return 0;
 }
 
-int min_cost_flow(const FlowProblem *problem, int64_t *flows, int64_t *total_cost) {
-    uint64_t largest_cost;
-    if (check_problem(problem, &largest_cost) < 0) return FLOW_FAILED;
+/* Build the network and run all phases on it; the flow of a solved problem is then read into flows. */
+static FlowStatus solve(const FlowProblem *problem, uint64_t largest_cost, int tries_finest_epsilon, int64_t *flows,
+                        int64_t *total_cost) {
     ResidualNetwork network;
     FlowStatus status = FLOW_FAILED;
     if (allocate_network(&network, problem->node_count, problem->edges->edge_count) == 0) {
         build_network(problem, &network, flows);
-        network.epsilon = (int64_t)largest_cost * ((int64_t)problem->node_count + 1);
-        int64_t largest_epsilon = largest_useful_epsilon(network.epsilon, problem->node_count);
-        network.epsilon = (network.epsilon - 1) / SCALING_FACTOR + 1;
-        status = refine(&network, 1, largest_epsilon);
+        status = first_phase(&network, (int64_t)largest_cost * ((int64_t)problem->node_count + 1), tries_finest_epsilon);
         while (status == FLOW_SOLVED && network.epsilon > 1) {
             network.epsilon = (network.epsilon - 1) / SCALING_FACTOR + 1;
-            if (!refine_prices(&network)) status = refine(&network, 0, 0);
+            if (refine_prices(&network)) continue;
+            open_phase(&network, 0);
+            status = move_excesses(&network, INT64_MAX);
         }
         if (status == FLOW_SOLVED && read_flows(problem, &network, flows, total_cost) < 0) status = FLOW_FAILED;
     }
     release_network(&network);
     return status;
+}
+
+/*
+ * Prices fall further when the first phase tries the finest epsilon. Close to the
+ * largest costs allowed that alone can take them out of range, so such a problem is
+ * solved again without the attempt before it is refused.
+ */
+int min_cost_flow(const FlowProblem *problem, int64_t *flows, int64_t *total_cost) {
+    uint64_t largest_cost;
+    if (check_problem(problem, &largest_cost) < 0) return FLOW_FAILED;
+    FlowStatus status = solve(problem, largest_cost, 1, flows, total_cost);
+    if (status == FLOW_PRICE_OUT_OF_RANGE) status = solve(problem, largest_cost, 0, flows, total_cost);
+    if (status != FLOW_PRICE_OUT_OF_RANGE) return status;
+    raise_costs_too_large();
+    return FLOW_FAILED;
 }
