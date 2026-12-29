@@ -1,0 +1,28 @@
+id: planar-k5-is-not
+title: Five nodes, each joined to every other
+category: unit_tests
+description: >-
+  The complete graph K5 is the graph with the fewest nodes that cannot be drawn without a crossing. Five nodes
+  allow at most 3 * 5 - 6 = 9 edges in a planar graph, and K5 has ten, so the answer comes from counting
+  alone.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 2.0, y: 0.0}
+    - {id: b, x: 3.9, y: 1.38}
+    - {id: c, x: 3.18, y: 3.62}
+    - {id: d, x: 0.82, y: 3.62}
+    - {id: e, x: 0.1, y: 1.38}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: a, to: c}
+    - {id: e3, from: a, to: d}
+    - {id: e4, from: a, to: e}
+    - {id: e5, from: b, to: c}
+    - {id: e6, from: b, to: d}
+    - {id: e7, from: b, to: e}
+    - {id: e8, from: c, to: d}
+    - {id: e9, from: c, to: e}
+    - {id: e10, from: d, to: e}
+expected:
+  planar: false
