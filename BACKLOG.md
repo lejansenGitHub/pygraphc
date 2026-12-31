@@ -83,6 +83,17 @@ caller runs into the gap, checked against the code of that day, and removed by t
   change of the distances, 13 after it, 21 at 11,000 nodes).
 - **Checked:** 2026-12-31, 82ee612.
 
+### Edges with more than two terminals in the type of `Graph(...)`
+
+- **Missing:** the constructor's overloads (`src/pygraphc/__init__.py`, `Graph.__init__`) type `edges_or_src` as
+  `Sequence[tuple[NodeIdT, NodeIdT]] | Sequence[NodeIdT]`. A type checker therefore refuses an edge with three
+  terminals, though `_parse_graph` takes edges with any number of terminals and the graph keeps them as one edge.
+  `tuple[NodeIdT, ...]` would type what the graph accepts.
+- **Needed for:** grid-solver's supply check, where a three-winding transformer is one edge with three terminals.
+- **Until then:** grid-solver's `supply_problems` (`backend/service/grid/src/grid_parsing.py`) casts its edges to
+  `list[tuple[int, int]]`, marked as a workaround. The cast goes once the type is widened.
+- **Checked:** 2026-12-31, 316015f.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
