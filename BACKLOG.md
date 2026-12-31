@@ -68,6 +68,32 @@ caller runs into the gap, checked against the code of that day, and removed by t
 - **Until then:** a queue over degree counts in Python, about 20 lines, linear.
 - **Checked:** 2026-12-28, b5fd1de.
 
+### Node potentials of `min_cost_flow`
+
+- **Missing:** the dual of the flow, a potential per node with reduced costs non-negative on every residual edge.
+  `min_cost_flow` returns `edge_flows` and `total_cost` only, though cost scaling keeps such prices internally.
+- **Needed for:** positions on a line under difference constraints x_r >= x_l + d, the marked differences as short
+  as possible in total (the flow is the dual of that programme). Among the optimal positions the caller wants the
+  smallest and the largest: longest paths from either end, with every edge carrying flow held as an equality. With
+  the potentials, which are an optimal solution, every reduced length is of one sign, so one Dijkstra per end gives
+  them in O(m log n).
+- **Until then:** the caller sweeps the positions in topological order and moves each group joined by equalities up
+  to its farthest member, until nothing moves: in effect Bellman-Ford. One sweep more per time a longest path turns
+  back through such a group; on a ladder-like input the count grows with its size (3 sweeps at 5,500 nodes before a
+  change of the distances, 13 after it, 21 at 11,000 nodes).
+- **Checked:** 2026-12-31, 82ee612.
+
+### Edges with more than two terminals in the type of `Graph(...)`
+
+- **Missing:** the constructor's overloads (`src/pygraphc/__init__.py`, `Graph.__init__`) type `edges_or_src` as
+  `Sequence[tuple[NodeIdT, NodeIdT]] | Sequence[NodeIdT]`. A type checker therefore refuses an edge with three
+  terminals, though `_parse_graph` takes edges with any number of terminals and the graph keeps them as one edge.
+  `tuple[NodeIdT, ...]` would type what the graph accepts.
+- **Needed for:** grid-solver's supply check, where a three-winding transformer is one edge with three terminals.
+- **Until then:** grid-solver's `supply_problems` (`backend/service/grid/src/grid_parsing.py`) casts its edges to
+  `list[tuple[int, int]]`, marked as a workaround. The cast goes once the type is widened.
+- **Checked:** 2026-12-31, 316015f.
+
 ## Needed for planned work
 
 These come from drawing graphs orthogonally with few crossings and bends, in linear or near-linear time.
