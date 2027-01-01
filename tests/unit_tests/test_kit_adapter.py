@@ -264,3 +264,26 @@ def test_graph_text_writes_whole_numbers_without_fraction_and_leaves_out_empty_f
         "edges:",
         "  - {id: 101, terminals: [1, 2]}",
     ]
+
+
+@pytest.mark.parametrize(
+    "purpose",
+    [
+        (
+            "Nodes lie in one component exactly when no single edge removal separates them, so the triangle is one of "
+            "the two-edge-connected components."
+        ),
+        "A word longer than a line stays whole: " + "two-edge-connected-" * 7 + "components.",
+    ],
+    ids=["hyphen-at-the-wrap-point", "word-longer-than-a-line"],
+)
+def test_case_text_reads_back_the_purpose_it_was_given(purpose: str) -> None:
+    """The purpose is wrapped only at spaces, so the file reads back the very purpose that was confirmed."""
+    # --- Input ---
+    case = {"function": "two_edge_connected_components", "graph": "triangle", "purpose": purpose}
+
+    # --- Execution ---
+    text = case_text(case)
+
+    # --- Assert ---
+    assert yaml.safe_load(text)["purpose"] == purpose
