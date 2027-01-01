@@ -1,0 +1,7 @@
+function: strongly_connected_components
+graph: directed-cycle-of-three-and-tail
+purpose: >-
+  Nodes that reach each other along the edges' direction form one strongly connected component. 1, 2 and 3 do around
+  the cycle; 4 is reached from 3 but reaches nothing back.
+expected:
+  components: [[1, 2, 3], [4]]

@@ -1,0 +1,8 @@
+function: strongly_connected_components
+graph: directed-cycle-of-three-and-tail
+purpose: >-
+  An excluded edge carries no way. Without 102 the cycle is broken, and every node is a component of its own.
+arguments:
+  excluded_edges: [102]
+expected:
+  components: [[1], [2], [3], [4]]
