@@ -1,0 +1,7 @@
+function: connected_components
+graph: self-loop-and-lone-node
+purpose: >-
+  A self-loop is an edge of its node but joins nothing. 101 leads from 1 back to 1, so 1 stays apart from 2 and its
+  component collects 101; 2 is a component of its own.
+expected:
+  components: [[1, 101], [2]]

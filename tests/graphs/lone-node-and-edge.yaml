@@ -1,0 +1,8 @@
+description: A node without edges, then two nodes joined by an edge.
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 0}
+  - {id: 2, x: 2, y: 0}
+  - {id: 3, x: 4, y: 0}
+edges:
+  - {id: 101, terminals: [2, 3]}

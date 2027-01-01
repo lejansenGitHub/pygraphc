@@ -1,0 +1,19 @@
+description: 'K5: five nodes, each joined to every other.'
+directed: false
+nodes:
+  - {id: 1, x: 2.0, y: 0.0}
+  - {id: 2, x: 3.9, y: 1.38}
+  - {id: 3, x: 3.18, y: 3.62}
+  - {id: 4, x: 0.82, y: 3.62}
+  - {id: 5, x: 0.1, y: 1.38}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [1, 3]}
+  - {id: 103, terminals: [1, 4]}
+  - {id: 104, terminals: [1, 5]}
+  - {id: 105, terminals: [2, 3]}
+  - {id: 106, terminals: [2, 4]}
+  - {id: 107, terminals: [2, 5]}
+  - {id: 108, terminals: [3, 4]}
+  - {id: 109, terminals: [3, 5]}
+  - {id: 110, terminals: [4, 5]}

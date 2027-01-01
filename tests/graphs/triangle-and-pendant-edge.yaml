@@ -1,0 +1,12 @@
+description: A cycle of three nodes and a fourth node hanging at one of them.
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 2}
+  - {id: 2, x: 2, y: 0}
+  - {id: 3, x: 2, y: 4}
+  - {id: 4, x: 5, y: 2}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [2, 3]}
+  - {id: 103, terminals: [3, 1]}
+  - {id: 104, terminals: [4, 2]}

@@ -1,0 +1,5 @@
+description: One node and no edge.
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 0}
+edges: []

@@ -1,0 +1,10 @@
+description: Three nodes in a directed cycle.
+directed: true
+nodes:
+  - {id: 1, x: 0, y: 0}
+  - {id: 2, x: 2, y: 0}
+  - {id: 3, x: 1, y: 1}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [2, 3]}
+  - {id: 103, terminals: [3, 1]}

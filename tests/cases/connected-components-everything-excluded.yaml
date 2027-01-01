@@ -1,0 +1,9 @@
+function: connected_components
+graph: one-edge
+purpose: >-
+  When no node is left, the result is empty rather than an error, and an edge with no end left is collected by nobody.
+  1 and 2 are both excluded; 101 is not excluded itself, but has no end to be collected by.
+arguments:
+  excluded_nodes: [1, 2]
+expected:
+  components: []

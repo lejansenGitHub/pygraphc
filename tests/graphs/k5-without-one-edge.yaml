@@ -1,0 +1,18 @@
+description: K5 with the edge between the fourth and the fifth node left out.
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 6}
+  - {id: 2, x: 6, y: 6}
+  - {id: 3, x: 3, y: 2}
+  - {id: 4, x: 3, y: 4}
+  - {id: 5, x: 3, y: 0}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [2, 3]}
+  - {id: 103, terminals: [3, 1]}
+  - {id: 104, terminals: [4, 1]}
+  - {id: 105, terminals: [4, 2]}
+  - {id: 106, terminals: [4, 3]}
+  - {id: 107, terminals: [5, 1]}
+  - {id: 108, terminals: [5, 2]}
+  - {id: 109, terminals: [5, 3]}
