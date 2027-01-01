@@ -72,8 +72,11 @@ class Inputs:
         return self.graph().without_branches(self.excluded_edges).without_nodes(self.excluded_nodes)
 
     def values_per_edge(self, name: str) -> list[float]:
-        """The values of the argument `name` in edge order."""
+        """The values of the argument `name` in edge order; refuses edges without a value by their ids."""
         values = self.arguments[name]
+        without_value = [edge_id for edge_id in self.edge_ids if edge_id not in values]
+        if without_value:
+            raise ValueError(f"{name} has no value for the edges {without_value}")
         return [values[edge_id] for edge_id in self.edge_ids]
 
     def kept_edges(self) -> list[tuple[int, list[int]]]:
