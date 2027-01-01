@@ -1,0 +1,7 @@
+function: two_edge_connected_components
+graph: triangle
+purpose: >-
+  Nodes on one cycle are one two-edge-connected component. No single edge of the triangle separates any two of 1, 2
+  and 3.
+expected:
+  components: [[1, 2, 3]]

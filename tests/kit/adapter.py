@@ -46,11 +46,13 @@ def listing() -> dict[str, Any]:
 
 
 def input_listing(function: Function) -> list[dict[str, Any]]:
-    """The parameters of the function's signature, then the masks of the view."""
+    """The parameters of the function's signature, then the masks of the view where a form takes them."""
     parameters = [
         {"name": name, "kind": KIND_BY_PARAMETER[name], "optional": parameter.default is not inspect.Parameter.empty}
         for name, parameter in inspect.signature(function.signature_of).parameters.items()
     ]
+    if not any(form.takes_masks for form in function.forms):
+        return parameters
     masks = [{"name": name, "kind": kind, "optional": True} for name, kind in MASK_INPUTS.items()]
     return parameters + masks
 

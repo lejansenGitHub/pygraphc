@@ -277,4 +277,168 @@ SHORTEST_PATH = Function(
     check=_is_a_shortest_path,
 )
 
-FUNCTION_BY_NAME = {function.name: function for function in (CONNECTED_COMPONENTS, SHORTEST_PATH)}
+# --- bridges ---
+
+
+def _bridges_at(edge_indices: Sequence[int], inputs: Inputs) -> Result:
+    return {"bridges": [inputs.edge_ids[edge_index] for edge_index in edge_indices]}
+
+
+def _bridges_with_ends(bridges: Sequence[tuple[int, int, int]]) -> Result:
+    return {"bridges": [[branch_id, *sorted((first_end, second_end))] for first_end, second_end, branch_id in bridges]}
+
+
+def _bridges_as_pairs(pairs: Sequence[tuple[int, int]]) -> Result:
+    return {"bridges": [sorted(pair) for pair in pairs]}
+
+
+def _ends_by_edge_id(inputs: Inputs) -> dict[int, list[int]]:
+    return {edge_id: sorted(_ends(edge)) for edge_id, edge in zip(inputs.edge_ids, inputs.edges, strict=True)}
+
+
+def _each_with_its_ends(expected: Result, inputs: Inputs) -> Result:
+    ends_by_edge_id = _ends_by_edge_id(inputs)
+    return {"bridges": [[edge_id, *ends_by_edge_id[edge_id]] for edge_id in expected["bridges"]]}
+
+
+def _ends_only(expected: Result, inputs: Inputs) -> Result:
+    ends_by_edge_id = _ends_by_edge_id(inputs)
+    return {"bridges": [ends_by_edge_id[edge_id] for edge_id in expected["bridges"]]}
+
+
+BRIDGES = Function(
+    name="bridges",
+    signature_of=pygraphc.bridges,
+    result={"bridges": "set"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _bridges_at(inputs.view_by_edge_index().critical_edges(), inputs)),
+        Form("by_branch_id", lambda inputs: _bridges_at(inputs.view_by_branch_id().critical_edges(), inputs)),
+        Form(
+            "with_ends_by_edge_index",
+            lambda inputs: _bridges_with_ends(inputs.view_by_edge_index().bridges_with_branch_ids()),
+            _each_with_its_ends,
+        ),
+        Form(
+            "pairs_by_edge_index",
+            lambda inputs: _bridges_as_pairs(inputs.view_by_edge_index().bridges()),
+            _ends_only,
+        ),
+        Form("graph", lambda inputs: _bridges_at(inputs.graph().critical_edges(), inputs), takes_masks=False),
+        Form(
+            "graph_with_ends",
+            lambda inputs: _bridges_with_ends(inputs.graph().bridges_with_branch_ids()),
+            _each_with_its_ends,
+            takes_masks=False,
+        ),
+        Form(
+            "graph_pairs",
+            lambda inputs: _bridges_as_pairs(inputs.graph().bridges()),
+            _ends_only,
+            takes_masks=False,
+        ),
+        Form(
+            "module",
+            lambda inputs: _bridges_as_pairs(pygraphc.bridges(inputs.node_ids, inputs.edges)),
+            _ends_only,
+            takes_masks=False,
+        ),
+    ),
+)
+
+
+# --- articulation_points ---
+
+
+ARTICULATION_POINTS = Function(
+    name="articulation_points",
+    signature_of=pygraphc.articulation_points,
+    result={"articulation_points": "set"},
+    forms=(
+        Form(
+            "by_edge_index", lambda inputs: {"articulation_points": inputs.view_by_edge_index().articulation_points()}
+        ),
+        Form("by_branch_id", lambda inputs: {"articulation_points": inputs.view_by_branch_id().articulation_points()}),
+        Form(
+            "graph",
+            lambda inputs: {"articulation_points": inputs.graph().articulation_points()},
+            takes_masks=False,
+        ),
+        Form(
+            "module",
+            lambda inputs: {"articulation_points": pygraphc.articulation_points(inputs.node_ids, inputs.edges)},
+            takes_masks=False,
+        ),
+    ),
+)
+
+
+# --- biconnected_components ---
+
+
+def _components_by_edge_label(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    """Each labelled edge with its ends, grouped by the label; an edge labelled -1 lies in no component."""
+    members_by_label: dict[int, set[int]] = {}
+    for edge_id, edge, label in zip(inputs.edge_ids, inputs.edges, graph.bcc_edge_labels(), strict=True):
+        if label != -1:
+            members_by_label.setdefault(label, set()).update({edge_id, *_ends(edge)})
+    return {"components": list(members_by_label.values())}
+
+
+BICONNECTED_COMPONENTS = Function(
+    name="biconnected_components",
+    signature_of=pygraphc.biconnected_components,
+    result={"components": "groups"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _components_by_edge_label(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _components_by_edge_label(inputs.view_by_branch_id(), inputs)),
+        Form(
+            "nodes_by_edge_index",
+            lambda inputs: _components(inputs.view_by_edge_index().biconnected_components()),
+            _nodes_only,
+        ),
+        Form("graph", lambda inputs: _components_by_edge_label(inputs.graph(), inputs), takes_masks=False),
+        Form(
+            "graph_nodes",
+            lambda inputs: _components(inputs.graph().biconnected_components()),
+            _nodes_only,
+            takes_masks=False,
+        ),
+        Form(
+            "module",
+            lambda inputs: _components(pygraphc.biconnected_components(inputs.node_ids, inputs.edges)),
+            _nodes_only,
+            takes_masks=False,
+        ),
+    ),
+)
+
+
+# --- two_edge_connected_components ---
+
+
+TWO_EDGE_CONNECTED_COMPONENTS = Function(
+    name="two_edge_connected_components",
+    signature_of=pygraphc.two_edge_connected_components,
+    result={"components": "groups"},
+    forms=(
+        Form("graph", lambda inputs: _components(inputs.graph().two_edge_connected_components()), takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: _components(pygraphc.two_edge_connected_components(inputs.node_ids, inputs.edges)),
+            takes_masks=False,
+        ),
+    ),
+)
+
+
+FUNCTION_BY_NAME = {
+    function.name: function
+    for function in (
+        CONNECTED_COMPONENTS,
+        SHORTEST_PATH,
+        BRIDGES,
+        ARTICULATION_POINTS,
+        BICONNECTED_COMPONENTS,
+        TWO_EDGE_CONNECTED_COMPONENTS,
+    )
+}

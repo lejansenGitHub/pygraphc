@@ -1,0 +1,9 @@
+function: bridges
+graph: two-parallel-edges
+purpose: >-
+  With one of two parallel edges excluded, the other is a bridge. Only 102 joins 1 and 2; 101 is excluded and not
+  reported, though it joins the same nodes.
+arguments:
+  excluded_edges: [101]
+expected:
+  bridges: [102]

@@ -1,0 +1,7 @@
+function: articulation_points
+graph: path-then-parallel-edges
+purpose: >-
+  A node whose removal separates others is an articulation point, whether the rest hangs on one edge or on two. 2
+  separates 1 from 3 and 4, and 3 separates 4 from 1 and 2, though 4 hangs on two parallel edges.
+expected:
+  articulation_points: [2, 3]

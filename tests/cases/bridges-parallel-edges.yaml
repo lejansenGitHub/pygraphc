@@ -1,0 +1,6 @@
+function: bridges
+graph: two-parallel-edges
+purpose: >-
+  Neither of two parallel edges is a bridge. Without 101, 102 still joins 1 and 2, and the other way round.
+expected:
+  bridges: []
