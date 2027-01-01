@@ -1,0 +1,6 @@
+function: dag_longest_path
+graph: directed-edge-and-detour
+purpose: >-
+  Without weights the longest path is the one with the most edges. The detour through 2 has two edges, 101 only one.
+expected:
+  path: [1, 2, 3]

@@ -1,0 +1,8 @@
+function: dag_longest_path
+graph: directed-edge-and-detour
+purpose: >-
+  With weights the longest path is the heaviest one. 101 weighs 5, the detour through 2 only 1 + 1 = 2.
+arguments:
+  weights: {101: 5, 102: 1, 103: 1}
+expected:
+  path: [1, 3]
