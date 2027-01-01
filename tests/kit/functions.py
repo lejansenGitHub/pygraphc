@@ -6,7 +6,7 @@ index and by branch id). A form may yield only part of the result, which its `se
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -222,4 +222,61 @@ CONNECTED_COMPONENTS = Function(
 )
 
 
-FUNCTION_BY_NAME = {function.name: function for function in (CONNECTED_COMPONENTS,)}
+# --- shortest_path ---
+
+
+def _step_lengths(inputs: Inputs) -> dict[tuple[int, int], float]:
+    """The least weight of a kept edge from one kept node to another, both ways unless directed."""
+    weight_by_edge_id = dict(zip(inputs.edge_ids, inputs.values_per_edge("weights"), strict=True))
+    step_lengths: dict[tuple[int, int], float] = {}
+    for edge_id, ends in inputs.kept_edges():
+        if len(ends) != 2 or ends[0] == ends[1]:
+            continue
+        steps = [(ends[0], ends[1])] if inputs.directed else [(ends[0], ends[1]), (ends[1], ends[0])]
+        for step in steps:
+            step_lengths[step] = min(step_lengths.get(step, float("inf")), weight_by_edge_id[edge_id])
+    return step_lengths
+
+
+def _length(path: Sequence[int], step_lengths: Mapping[tuple[int, int], float]) -> float:
+    """The length of a path, infinite where two of its nodes are not joined."""
+    return sum(step_lengths.get(step, float("inf")) for step in zip(path, path[1:], strict=False))
+
+
+def _is_a_shortest_path(expected: Result, actual: Result, inputs: Inputs) -> bool:
+    """A path along kept edges from source to target, as short as the expected one; none when none is expected."""
+    expected_path, actual_path = expected["path"], actual["path"]
+    if not expected_path or not actual_path:
+        return bool(expected_path == actual_path)
+    step_lengths = _step_lengths(inputs)
+    ends_right = actual_path[0] == inputs.arguments["source"] and actual_path[-1] == inputs.arguments["target"]
+    return bool(ends_right) and _length(actual_path, step_lengths) == _length(expected_path, step_lengths)
+
+
+def _path_on(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    return {"path": graph.shortest_path(inputs.values_per_edge("weights"), arguments["source"], arguments["target"])}
+
+
+def _path_by_module(inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    weights = inputs.values_per_edge("weights")
+    return {
+        "path": pygraphc.shortest_path(inputs.node_ids, inputs.edges, weights, arguments["source"], arguments["target"])
+    }
+
+
+SHORTEST_PATH = Function(
+    name="shortest_path",
+    signature_of=pygraphc.shortest_path,
+    result={"path": "sequence"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _path_on(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _path_on(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _path_on(inputs.graph(), inputs), takes_masks=False),
+        Form("module", _path_by_module, takes_masks=False),
+    ),
+    check=_is_a_shortest_path,
+)
+
+FUNCTION_BY_NAME = {function.name: function for function in (CONNECTED_COMPONENTS, SHORTEST_PATH)}

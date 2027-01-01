@@ -48,6 +48,30 @@ def test_listing_gives_every_input_a_kind_and_every_result_part_a_kind() -> None
     }
     assert connected_components["result"] == {"components": "groups"}
     assert connected_components["check"] is None
+    shortest_path = next(function for function in answer["functions"] if function["name"] == "shortest_path")
+    assert {entry["name"]: entry["kind"] for entry in shortest_path["inputs"]} == {
+        "node_ids": "graph",
+        "edges": "graph",
+        "weights": "value_per_edge",
+        "source": "node",
+        "target": "node",
+        "excluded_nodes": "nodes",
+        "excluded_edges": "edges",
+    }
+    assert shortest_path["result"] == {"path": "sequence"}
+    assert shortest_path["check"]
+
+
+def test_run_answers_a_json_request_with_its_result() -> None:
+    """A request as JSON, its map keys strings, gets the result."""
+    # --- Input ---
+    request = json.loads(json.dumps(read_case("shortest-path-detour")))
+
+    # --- Execution ---
+    answer = _answer("run", request)
+
+    # --- Assert ---
+    assert answer == {"result": {"path": [1, 2, 3]}}
 
 
 def test_run_answers_with_the_result() -> None:
@@ -64,9 +88,10 @@ def test_run_answers_with_the_result() -> None:
     [
         ({"function": "spanning_tree"}, "spanning_tree is not a function of the kit"),
         ({"arguments": {"cutoff": 1}}, "connected_components takes no argument ['cutoff']"),
+        ({"function": "shortest_path", "arguments": {}}, "shortest_path needs ['weights', 'source', 'target']"),
         ({"graph": {"nodes": [{"id": 1}], "edges": [{"id": 1, "terminals": [1, 1]}]}}, "an id names more than one"),
     ],
-    ids=["unknown-function", "unknown-argument", "repeated-id"],
+    ids=["unknown-function", "unknown-argument", "missing-argument", "repeated-id"],
 )
 def test_run_refuses_a_request_it_cannot_take(change: dict[str, Any], message: str) -> None:
     """A request the kit cannot take is answered with a `ValueError` that says why."""

@@ -1,0 +1,10 @@
+function: shortest_path
+graph: lone-node-and-edge
+purpose: >-
+  Without a path the result is empty. 1 has no edge, so nothing leads from it to 3.
+arguments:
+  source: 1
+  target: 3
+  weights: {101: 1}
+expected:
+  path: []
