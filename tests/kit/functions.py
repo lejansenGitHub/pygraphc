@@ -653,6 +653,34 @@ ALL_EDGE_PATHS = Function(
 )
 
 
+# --- nodes_on_simple_paths ---
+
+
+NODES_ON_SIMPLE_PATHS = Function(
+    name="nodes_on_simple_paths",
+    signature_of=pygraphc.nodes_on_simple_paths,
+    result={"nodes": "set"},
+    forms=(
+        Form(
+            "graph",
+            lambda inputs: {
+                "nodes": inputs.graph().nodes_on_simple_paths(inputs.arguments["source"], inputs.arguments["targets"])
+            },
+            takes_masks=False,
+        ),
+        Form(
+            "module",
+            lambda inputs: {
+                "nodes": pygraphc.nodes_on_simple_paths(
+                    inputs.node_ids, inputs.edges, inputs.arguments["source"], inputs.arguments["targets"]
+                )
+            },
+            takes_masks=False,
+            directed=False,
+        ),
+    ),
+)
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -668,5 +696,6 @@ FUNCTION_BY_NAME = {
         MULTI_SOURCE_SHORTEST_PATH_LENGTHS,
         ECCENTRICITY,
         ALL_EDGE_PATHS,
+        NODES_ON_SIMPLE_PATHS,
     )
 }
