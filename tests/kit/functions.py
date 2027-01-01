@@ -681,6 +681,44 @@ NODES_ON_SIMPLE_PATHS = Function(
     ),
 )
 
+# --- strongly_connected_components, weakly_connected_components ---
+
+
+STRONGLY_CONNECTED_COMPONENTS = Function(
+    name="strongly_connected_components",
+    signature_of=pygraphc.strongly_connected_components,
+    result={"components": "groups"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _components(inputs.view_by_edge_index().strongly_connected_components())),
+        Form("by_branch_id", lambda inputs: _components(inputs.view_by_branch_id().strongly_connected_components())),
+        Form("graph", lambda inputs: _components(inputs.graph().strongly_connected_components()), takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: _components(pygraphc.strongly_connected_components(inputs.node_ids, inputs.edges)),
+            takes_masks=False,
+            directed=True,
+        ),
+    ),
+)
+
+WEAKLY_CONNECTED_COMPONENTS = Function(
+    name="weakly_connected_components",
+    signature_of=pygraphc.weakly_connected_components,
+    result={"components": "groups"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _components(inputs.view_by_edge_index().weakly_connected_components())),
+        Form("by_branch_id", lambda inputs: _components(inputs.view_by_branch_id().weakly_connected_components())),
+        Form("graph", lambda inputs: _components(inputs.graph().weakly_connected_components()), takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: _components(pygraphc.weakly_connected_components(inputs.node_ids, inputs.edges)),
+            takes_masks=False,
+            directed=True,
+        ),
+    ),
+)
+
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -697,5 +735,7 @@ FUNCTION_BY_NAME = {
         ECCENTRICITY,
         ALL_EDGE_PATHS,
         NODES_ON_SIMPLE_PATHS,
+        STRONGLY_CONNECTED_COMPONENTS,
+        WEAKLY_CONNECTED_COMPONENTS,
     )
 }
