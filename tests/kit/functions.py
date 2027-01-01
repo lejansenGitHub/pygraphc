@@ -482,6 +482,48 @@ MIN_COST_FLOW = Function(
 )
 
 
+# --- planar_embedding ---
+
+
+def _faces(embedding: pygraphc.PlanarEmbedding) -> list[list[int]]:
+    """The terminals along each face, read from the embedding's next terminals."""
+    unvisited = {terminal for terminal, following in enumerate(embedding.next_terminal) if following >= 0}
+    faces = []
+    while unvisited:
+        face = [unvisited.pop()]
+        while (terminal := embedding.next_terminal[face[-1] ^ 1]) != face[0]:
+            face.append(terminal)
+        unvisited.difference_update(face)
+        faces.append(face)
+    return faces
+
+
+def _planarity(embedding: pygraphc.PlanarEmbedding | None, inputs: Inputs) -> Result:
+    """Whether the graph is planar, and if so the edges along each face of its drawing."""
+    if embedding is None:
+        return {"planar": False}
+    return {
+        "planar": True,
+        "faces": [[inputs.edge_ids[terminal // 2] for terminal in face] for face in _faces(embedding)],
+    }
+
+
+PLANAR_EMBEDDING = Function(
+    name="planar_embedding",
+    signature_of=pygraphc.planar_embedding,
+    result={"planar": "value", "faces": "groups"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _planarity(inputs.view_by_edge_index().planar_embedding(), inputs)),
+        Form("by_branch_id", lambda inputs: _planarity(inputs.view_by_branch_id().planar_embedding(), inputs)),
+        Form("graph", lambda inputs: _planarity(inputs.graph().planar_embedding(), inputs), takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: _planarity(pygraphc.planar_embedding(inputs.node_ids, inputs.edges), inputs),
+            takes_masks=False,
+        ),
+    ),
+)
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -492,5 +534,6 @@ FUNCTION_BY_NAME = {
         BICONNECTED_COMPONENTS,
         TWO_EDGE_CONNECTED_COMPONENTS,
         MIN_COST_FLOW,
+        PLANAR_EMBEDDING,
     )
 }

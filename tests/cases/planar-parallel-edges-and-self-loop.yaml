@@ -1,0 +1,8 @@
+function: planar_embedding
+graph: two-parallel-edges-and-self-loop
+purpose: >-
+  Parallel edges and a self-loop keep a graph planar, and each encloses a face. 101 and 102 enclose one face, the loop
+  103 another, and the face around the loop is bounded by all three.
+expected:
+  planar: true
+  faces: [[101, 102], [103], [101, 102, 103]]
