@@ -1,0 +1,10 @@
+function: shortest_path_lengths
+graph: two-parallel-edges-and-lone-node
+purpose: >-
+  A length is that of the lightest way, and a node that cannot be reached has none. 101 weighs 9 and 102 nothing, so 2
+  lies at 0 from 1; 3 has no edge.
+arguments:
+  weights: {101: 9, 102: 0}
+  source: 1
+expected:
+  lengths: {1: 0, 2: 0}

@@ -1,0 +1,10 @@
+function: multi_source_shortest_path_lengths
+graph: one-edge
+purpose: >-
+  A request with an excluded source is refused, even when another source is kept. 1 is excluded, 2 is not.
+arguments:
+  weights: {101: 1}
+  sources: [1, 2]
+  excluded_nodes: [1]
+expected:
+  error: ValueError
