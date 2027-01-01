@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 import renumber
 import yaml
-from adapter import GRAPHS, listing, read_case
+from adapter import CASES, GRAPHS, case_text, graph_text, listing, read_case
 
 ADAPTER = Path(__file__).parents[1] / "kit" / "adapter.py"
 
@@ -134,7 +134,7 @@ def test_renumber_rewrites_the_graph_and_its_cases(tmp_path: Path, monkeypatch: 
         "arguments": {"excluded_nodes": [2]},
         "expected": {"components": [[1, 101], [3, 102]]},
     }
-    (tmp_path / "cases" / "excluded-middle.yaml").write_text(renumber.case_text(case))
+    (tmp_path / "cases" / "excluded-middle.yaml").write_text(case_text(case))
     monkeypatch.setattr(renumber, "GRAPHS", tmp_path / "graphs")
     monkeypatch.setattr(renumber, "CASES", tmp_path / "cases")
 
@@ -157,12 +157,41 @@ def test_graph_and_case_files_are_in_their_one_form() -> None:
     """Every graph and case file reads back to the same text from the writer, so rewriting changes no layout."""
     # --- Input ---
     graph_paths = sorted(GRAPHS.glob("*.yaml"))
-    case_paths = sorted((GRAPHS.parent / "cases").glob("*.yaml"))
+    case_paths = sorted(CASES.glob("*.yaml"))
 
     # --- Execution ---
-    rewritten = {path.name: renumber.graph_text(yaml.safe_load(path.read_text())) for path in graph_paths} | {
-        path.name: renumber.case_text(yaml.safe_load(path.read_text())) for path in case_paths
+    rewritten = {path.name: graph_text(yaml.safe_load(path.read_text())) for path in graph_paths} | {
+        path.name: case_text(yaml.safe_load(path.read_text())) for path in case_paths
     }
 
     # --- Assert ---
     assert rewritten == {path.name: path.read_text() for path in graph_paths + case_paths}
+
+
+def test_files_writes_graphs_and_cases_as_their_files() -> None:
+    """A graph and a case as JSON, map keys as strings, come back as the text of their files."""
+    # --- Input ---
+    graph = yaml.safe_load((GRAPHS / "triangle.yaml").read_text())
+    case = yaml.safe_load((CASES / "shortest-path-detour.yaml").read_text())
+    request = json.loads(json.dumps({"graphs": {"triangle": graph}, "cases": {"shortest-path-detour": case}}))
+
+    # --- Execution ---
+    answer = _answer("files", request)
+
+    # --- Assert ---
+    assert answer == {
+        "graphs": {"triangle": (GRAPHS / "triangle.yaml").read_text()},
+        "cases": {"shortest-path-detour": (CASES / "shortest-path-detour.yaml").read_text()},
+    }
+
+
+def test_files_refuses_a_case_of_an_unknown_function() -> None:
+    """A case whose function the kit does not know is answered with a `ValueError`."""
+    # --- Input ---
+    case = {"function": "spanning_tree", "graph": "triangle", "purpose": "Unknown.", "expected": {}}
+
+    # --- Execution ---
+    answer = _answer("files", {"cases": {"spanning-tree": case}})
+
+    # --- Assert ---
+    assert answer == {"error": {"type": "ValueError", "message": "spanning_tree is not a function of the kit"}}
