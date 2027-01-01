@@ -1,8 +1,9 @@
-"""The kit's adapter: lists the functions with their inputs and runs one on a graph, as JSON.
+"""The kit's adapter: lists the functions with their inputs, runs one on a graph, and writes files, as JSON.
 
-`adapter.py list` prints the functions; `adapter.py run` reads a request from stdin and prints its answer. A request
-is a case with its graph inline: `{function, graph, arguments}`. The generic runner
-`tests/unit_tests/test_cases.py` calls the same functions in its own process.
+`adapter.py list` prints the functions. `adapter.py run` reads a request from stdin, a case with its graph inline
+(`{function, graph, arguments}`), and prints its answer. `adapter.py files` turns graphs and cases into the text of
+their files, `{graphs: {name: graph}, cases: {name: case}}` in and out, so callers write them in their one form. The
+generic runner `tests/unit_tests/test_cases.py` calls the same functions in its own process.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import inspect
 import json
 import sys
+import textwrap
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -25,6 +27,7 @@ MOST_EDGES = 60
 ID_KINDS = {"node", "nodes", "edges"}
 KEYED_BY_ID_KINDS = {"value_per_edge", "value_per_node", "values"}
 ID_LIST_KINDS = {"nodes", "edges", "set", "sequence"}
+PURPOSE_WIDTH = 118
 
 
 def listing() -> dict[str, Any]:
@@ -182,6 +185,50 @@ def run(request: Mapping[str, Any]) -> dict[str, Any]:
         return {"error": {"type": type(error).__name__, "message": str(error)}}
 
 
+def _flow(value: Any) -> str:
+    """A value on one line in YAML's flow style."""
+    text: str = yaml.safe_dump(value, default_flow_style=True, width=10_000, sort_keys=False)
+    return text.removesuffix("\n").removesuffix("\n...").strip()
+
+
+def graph_text(graph: dict[str, Any]) -> str:
+    """A graph file: description, directed, then one line per node and per edge."""
+    lines = [f"description: {_flow(graph['description'])}", f"directed: {_flow(bool(graph.get('directed')))}"]
+    for key in ("nodes", "edges"):
+        elements = graph[key]
+        lines.append(f"{key}:" + ("" if elements else " []"))
+        lines.extend(f"  - {_flow(element)}" for element in elements)
+    return "\n".join(lines) + "\n"
+
+
+def case_text(case: dict[str, Any]) -> str:
+    """A case file: function, graph by name, purpose as a folded paragraph, then one line per argument and part."""
+    lines = [f"function: {case['function']}", f"graph: {case['graph']}", "purpose: >-"]
+    lines.extend(textwrap.wrap(case["purpose"], PURPOSE_WIDTH, initial_indent="  ", subsequent_indent="  "))
+    for key in ("arguments", "expected"):
+        if case.get(key):
+            lines.append(f"{key}:")
+            lines.extend(f"  {name}: {_flow(value)}" for name, value in case[key].items())
+    return "\n".join(lines) + "\n"
+
+
+def files(request: Mapping[str, Any]) -> dict[str, Any]:
+    """The text of each graph and case file, its map keys turned back into integer ids by their kind."""
+    cases = {}
+    for name, case in request.get("cases", {}).items():
+        function = FUNCTION_BY_NAME.get(case["function"])
+        if function is None:
+            raise ValueError(f"{case['function']} is not a function of the kit")
+        kinds = input_kinds(function)
+        arguments = {key: _with_integer_keys(kinds[key], value) for key, value in (case.get("arguments") or {}).items()}
+        expected = {
+            part: value if part == "error" else _with_integer_keys(function.result[part], value)
+            for part, value in (case.get("expected") or {}).items()
+        }
+        cases[name] = case_text({**case, "arguments": arguments, "expected": expected})
+    return {"graphs": {name: graph_text(graph) for name, graph in request.get("graphs", {}).items()}, "cases": cases}
+
+
 def _within_limits(request: Mapping[str, Any]) -> None:
     graph = request["graph"]
     if len(graph["nodes"]) > MOST_NODES or len(graph["edges"]) > MOST_EDGES:
@@ -189,9 +236,14 @@ def _within_limits(request: Mapping[str, Any]) -> None:
 
 
 def main(command: str) -> None:
-    """`list` or `run`, the answer as one JSON line on stdout."""
+    """`list`, `run` or `files`, the answer as one JSON line on stdout."""
     if command == "list":
         answer = listing()
+    elif command == "files":
+        try:
+            answer = files(json.load(sys.stdin))
+        except (KeyError, ValueError) as error:
+            answer = {"error": {"type": type(error).__name__, "message": str(error)}}
     elif command == "run":
         request = json.load(sys.stdin)
         try:
@@ -201,7 +253,7 @@ def main(command: str) -> None:
         else:
             answer = run(request)
     else:
-        raise SystemExit("usage: adapter.py list | run < request.json")
+        raise SystemExit("usage: adapter.py list | run < request.json | files < files.json")
     sys.stdout.write(json.dumps(answer) + "\n")
 
 
