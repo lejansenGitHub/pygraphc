@@ -29,6 +29,10 @@ def _answer(command: str, request: dict[str, Any] | None = None) -> dict[str, An
     return answer
 
 
+def _triangle() -> dict[str, Any]:
+    return yaml.safe_load((GRAPHS / "triangle.yaml").read_text())
+
+
 def test_listing_gives_every_input_a_kind_and_every_result_part_a_kind() -> None:
     """`list` names each function with the kind of each input and of each result part."""
     # --- Execution ---
@@ -90,8 +94,12 @@ def test_run_answers_with_the_result() -> None:
         ({"arguments": {"cutoff": 1}}, "connected_components takes no argument ['cutoff']"),
         ({"function": "shortest_path", "arguments": {}}, "shortest_path needs ['weights', 'source', 'target']"),
         ({"graph": {"nodes": [{"id": 1}], "edges": [{"id": 1, "terminals": [1, 1]}]}}, "an id names more than one"),
+        (
+            {"function": "shortest_path", "arguments": {"source": 1, "target": 1, "weights": {}}, "graph": _triangle()},
+            "weights has no value for the edges [101, 102, 103]",
+        ),
     ],
-    ids=["unknown-function", "unknown-argument", "missing-argument", "repeated-id"],
+    ids=["unknown-function", "unknown-argument", "missing-argument", "repeated-id", "edges-without-a-value"],
 )
 def test_run_refuses_a_request_it_cannot_take(change: dict[str, Any], message: str) -> None:
     """A request the kit cannot take is answered with a `ValueError` that says why."""
