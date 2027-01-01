@@ -52,6 +52,7 @@ def test_listing_gives_every_input_a_kind_and_every_result_part_a_kind() -> None
     }
     assert connected_components["result"] == {"components": "groups"}
     assert connected_components["check"] is None
+    assert connected_components["ties"] is None
     shortest_path = next(function for function in answer["functions"] if function["name"] == "shortest_path")
     assert {entry["name"]: entry["kind"] for entry in shortest_path["inputs"]} == {
         "node_ids": "graph",
@@ -64,6 +65,9 @@ def test_listing_gives_every_input_a_kind_and_every_result_part_a_kind() -> None
     }
     assert shortest_path["result"] == {"path": "sequence"}
     assert shortest_path["check"]
+    assert shortest_path["ties"] is None
+    topological_sort = next(function for function in answer["functions"] if function["name"] == "topological_sort")
+    assert topological_sort["ties"] == "Several orders can be right. Keep the result only if this graph has one."
     all_edge_paths = next(function for function in answer["functions"] if function["name"] == "all_edge_paths")
     assert {entry["name"]: entry["kind"] for entry in all_edge_paths["inputs"]} == {
         "source": "node",
