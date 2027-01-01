@@ -1,0 +1,8 @@
+function: cycle_basis
+graph: triangle
+purpose: >-
+  An excluded edge closes no cycle. Without 101 the triangle is a path, and there is no cycle.
+arguments:
+  excluded_edges: [101]
+expected:
+  cycles: []
