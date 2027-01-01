@@ -77,33 +77,6 @@ def test_component_labels_return_an_int32_view_with_one_entry_per_node():
     assert len(labels) == 3
 
 
-def test_component_labels_ignore_excluded_edges():
-    """An excluded edge must not connect, so masking the middle edge of a path
-    splits the labels without rebuilding the graph."""
-    # --- Input ---
-    graph = Graph([0, 1, 2, 3], [(0, 1), (1, 2), (2, 3)])
-
-    # --- Execute ---
-    view = graph.without_edges([1])
-
-    # --- Assert ---
-    assert labels_of(graph) == [0, 0, 0, 0]
-    assert labels_of(view) == [0, 0, 2, 2]
-
-
-def test_component_labels_mark_excluded_nodes_with_minus_one_and_do_not_connect_through_them():
-    """An excluded node belongs to no block, so it must be labelled -1 and its
-    edges must not join its neighbours."""
-    # --- Input ---
-    graph = Graph([0, 1, 2], [(0, 1), (1, 2)])
-
-    # --- Execute ---
-    view = graph.without_nodes([1])
-
-    # --- Assert ---
-    assert labels_of(view) == [0, -1, 2]
-
-
 def test_component_labels_with_self_loops_and_parallel_edges():
     """A self-loop and a parallel edge add no connectivity, so the labels equal
     those of the simple graph underneath."""

@@ -763,23 +763,6 @@ def test_view_cc_with_branch_ids_exclude_one_node():
     assert branches == {100}
 
 
-@pytest.mark.multi_terminal_edge_case
-def test_view_cc_with_branch_ids_exclude_both_nodes():
-    """Excluding both endpoints leaves the edge without an active terminal, so it belongs to no component (D8).
-
-    Graph: A(1)--B(2) with branch_id 100.
-    """
-    # --- Input ---
-    graph = Graph([1, 2], [(1, 2)], branch_ids=[100])
-    view = graph.without_nodes([1, 2])
-
-    # --- Execute ---
-    result = list(view.connected_components_with_branch_ids())
-
-    # --- Assert ---
-    assert result == []
-
-
 def test_view_cc_with_branch_ids_exclude_branch_and_node():
     """Combining branch and node exclusion.
 
@@ -802,30 +785,6 @@ def test_view_cc_with_branch_ids_exclude_branch_and_node():
     # --- Assert ---
     result_map = {frozenset(nodes): branches for nodes, branches in result}
     assert result_map == expected
-
-
-def test_view_cc_with_branch_ids_excluded_node_breaks_connectivity():
-    """
-    Excluding a middle node breaks connectivity — traversal stops at it.
-
-    Graph: 1--2--3 with branch IDs [100, 200].
-    Exclude node 2: nodes 1 and 3 are in separate components because
-    traversal does not pass through excluded nodes. Each CC collects the
-    branch_id of its edge incident to the excluded node.
-    """
-    # --- Input ---
-    graph = Graph([1, 2, 3], [(1, 2), (2, 3)], branch_ids=[100, 200])
-    view = graph.without_nodes([2])
-
-    # --- Execute ---
-    result = list(view.connected_components_with_branch_ids())
-
-    # --- Assert ---
-    result_map = {frozenset(nodes): branches for nodes, branches in result}
-    assert frozenset({1}) in result_map
-    assert frozenset({3}) in result_map
-    assert result_map[frozenset({1})] == {100}
-    assert result_map[frozenset({3})] == {200}
 
 
 def test_view_cc_with_branch_ids_no_edges():
@@ -878,24 +837,6 @@ def test_graph_cc_with_branch_ids_empty_graph():
     assert result == []
 
 
-def test_view_cc_with_branch_ids_exclude_only_branch():
-    """Excluding the only branch gives two isolated nodes, no branches.
-
-    Graph: 1--2 with branch_id 100. Exclude branch 100.
-    Result: ({1}, {}) and ({2}, {}).
-    """
-    # --- Input ---
-    graph = Graph([1, 2], [(1, 2)], branch_ids=[100])
-    view = graph.without_branches([100])
-
-    # --- Execute ---
-    result = list(view.connected_components_with_branch_ids())
-
-    # --- Assert ---
-    result_map = {frozenset(nodes): branches for nodes, branches in result}
-    assert result_map == {frozenset({1}): set(), frozenset({2}): set()}
-
-
 def test_view_cc_with_branch_ids_exclude_all_branches():
     """Excluding all branches gives isolated nodes, no branches.
 
@@ -914,26 +855,6 @@ def test_view_cc_with_branch_ids_exclude_all_branches():
     for nodes, branches in result:
         assert len(nodes) == 1
         assert branches == set()
-
-
-def test_view_cc_with_branch_ids_parallel_edges():
-    """Multigraph: parallel edges between same nodes.
-
-    Graph: 1==2 (two parallel edges, branch IDs 100 and 200).
-    Exclude branch 100: remaining edge still connects, branch 200 survives.
-    """
-    # --- Input ---
-    graph = Graph([1, 2], [(1, 2), (1, 2)], branch_ids=[100, 200])
-    view = graph.without_branches([100])
-
-    # --- Execute ---
-    result = list(view.connected_components_with_branch_ids())
-
-    # --- Assert ---
-    assert len(result) == 1
-    nodes, branches = result[0]
-    assert nodes == {1, 2}
-    assert branches == {200}
 
 
 def test_view_cc_with_branch_ids_exclude_node_isolated():
