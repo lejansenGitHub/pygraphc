@@ -294,7 +294,7 @@ def bfs(
     edges: Sequence[tuple[NodeIdT, NodeIdT]],
     source: NodeIdT,
 ) -> list[NodeIdT]:
-    """Return nodes visited in BFS order from source."""
+    """Return nodes visited in BFS order from source. An unknown source raises ``ValueError``."""
     return _bfs_by_node_id(node_ids, edges, source)
 
 
@@ -315,7 +315,8 @@ def shortest_path(
     ``array.array("d", ...)``) to hand it to C as is; a list of floats is
     converted element by element first, which costs more than the search.
     Weights must be at least 0: a negative one or NaN raises ``ValueError``;
-    an edge at infinity is never passed.
+    an edge at infinity is never passed. An unknown source raises
+    ``ValueError``; an unknown target gives ``[]``.
     """
     _distance, path = _dijkstra_by_node_id(node_ids, edges, weights, source, target)
     return path
@@ -328,7 +329,7 @@ def shortest_path_lengths(
     source: NodeIdT,
     cutoff: float | None = None,
 ) -> dict[NodeIdT, float]:
-    """Return {node_id: distance} for all nodes reachable from source. Weights as in ``shortest_path``."""
+    """Return {node_id: distance} for all nodes reachable from source. Weights and source as in ``shortest_path``."""
     cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
     return _shortest_path_lengths_by_node_id(node_ids, edges, weights, source, cutoff_or_unbounded)
 
@@ -340,7 +341,10 @@ def multi_source_shortest_path_lengths(
     sources: Sequence[NodeIdT],
     cutoff: float | None = None,
 ) -> dict[NodeIdT, float]:
-    """Return {node_id: distance} from nearest source to each reachable node. Weights as in ``shortest_path``."""
+    """Return {node_id: distance} from nearest source to each reachable node.
+
+    Weights and each source as in ``shortest_path``.
+    """
     cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
     return _multi_source_dijkstra_by_node_id(node_ids, edges, weights, sources, cutoff_or_unbounded)
 
@@ -351,7 +355,7 @@ def eccentricity(
     weights: list[float],
     source: NodeIdT,
 ) -> float:
-    """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
+    """Return the eccentricity of source (max shortest-path distance). Weights and source as in ``shortest_path``."""
     lengths = shortest_path_lengths(node_ids, edges, weights, source)
     if not lengths:
         return 0.0
@@ -442,11 +446,10 @@ def nodes_on_simple_paths(
 
     Uses the block-cut tree: finds biconnected components, builds the
     block-cut tree, then collects all nodes in blocks on the tree path
-    from source to each target.
+    from source to each target. An unknown source raises ``ValueError``.
     """
-    node_count = len(node_ids)
-    if node_count == 0:
-        return set()
+    if source not in node_ids:
+        raise ValueError("source not in node_ids")  # noqa: TRY003 — the text bfs raises in C
 
     remaining_targets = set(targets)
     result: set[NodeIdT] = set()
@@ -1263,6 +1266,8 @@ class Graph(Generic[NodeIdT, BranchIdT]):
             self-loop is never traversed, nor two terminals of one edge at a node.
 
         cutoff: maximum number of edges per path. None = no limit.
+
+        An unknown or excluded source raises ``ValueError``; an unknown target is ignored.
         """
         target_node_ids = [targets] if isinstance(targets, int) else list(targets)
         cutoff_or_unbounded = cutoff if cutoff is not None else -1
@@ -1505,7 +1510,7 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         return _dag_longest_path_ctx(self._graph_capsule, weights)
 
     def bfs(self, source: NodeIdT) -> list[NodeIdT]:
-        """Return nodes visited in BFS order from source."""
+        """Return nodes visited in BFS order from source. An unknown or excluded source raises ``ValueError``."""
         return _bfs_ctx(self._graph_capsule, source)
 
     def shortest_path(
@@ -1524,7 +1529,8 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         list of floats is converted element by element first, which costs more
         than the search. Weights must be at least 0, a terminal weight as long as
         every pass costs at least 0: else, and on NaN, ``ValueError``. An edge at
-        infinity is never passed.
+        infinity is never passed. An unknown or excluded source raises
+        ``ValueError``; an unknown or excluded target gives ``[]``.
         """
         _distance, path = _dijkstra_ctx(self._graph_capsule, weights, source, target)
         return path
@@ -1535,7 +1541,10 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         source: NodeIdT,
         cutoff: float | None = None,
     ) -> dict[NodeIdT, float]:
-        """Return {node_id: distance} for all nodes reachable from source. Weights as in ``shortest_path``."""
+        """Return {node_id: distance} for all nodes reachable from source.
+
+        Weights and source as in ``shortest_path``.
+        """
         cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
         return _shortest_path_lengths_ctx(self._graph_capsule, weights, source, cutoff_or_unbounded)
 
@@ -1545,12 +1554,18 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         sources: Sequence[NodeIdT],
         cutoff: float | None = None,
     ) -> dict[NodeIdT, float]:
-        """Return {node_id: distance} from nearest source to each reachable node. Weights as in ``shortest_path``."""
+        """Return {node_id: distance} from nearest source to each reachable node.
+
+        Weights and each source as in ``shortest_path``.
+        """
         cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
         return _multi_source_dijkstra_ctx(self._graph_capsule, weights, sources, cutoff_or_unbounded)
 
     def eccentricity(self, weights: list[float], source: NodeIdT) -> float:
-        """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
+        """Return the eccentricity of source (max shortest-path distance).
+
+        Weights and source as in ``shortest_path``.
+        """
         lengths = self.shortest_path_lengths(weights, source)
         if not lengths:
             return 0.0
@@ -1665,12 +1680,12 @@ class Graph(Generic[NodeIdT, BranchIdT]):
 
         A simple path visits each node and each multi-terminal edge at most once,
         entering and leaving an edge through one terminal each, so the block-cut
-        tree is built over nodes and multi-terminal edges alike.
+        tree is built over nodes and multi-terminal edges alike. An unknown source
+        raises ``ValueError``.
         """
         self._require_undirected("nodes_on_simple_paths")
-        node_count = len(self._node_ids)
-        if node_count == 0:
-            return set()
+        if source not in self._node_ids:
+            raise ValueError("source not in node_ids")  # noqa: TRY003 — the text bfs raises in C
 
         remaining_targets = set(targets)
         result: set[NodeIdT] = set()
@@ -2109,6 +2124,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
 
         node_simple: if True, each node may be visited at most once per path.
         ignore_self_loops: if True, no step returns to the node it left.
+        An unknown or excluded source raises ``ValueError``; an unknown target is ignored.
         """
         target_node_ids = [targets] if isinstance(targets, int) else list(targets)
         cutoff_or_unbounded = cutoff if cutoff is not None else -1
@@ -2264,7 +2280,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         return _dag_longest_path_ctx(self._graph._graph_capsule, weights, *self._masks())
 
     def bfs(self, source: NodeIdT) -> list[NodeIdT]:
-        """Return nodes visited in BFS order from source."""
+        """Return nodes visited in BFS order from source. An unknown or excluded source raises ``ValueError``."""
         return _bfs_ctx(self._graph._graph_capsule, source, *self._masks())
 
     def shortest_path(
@@ -2283,7 +2299,8 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         list of floats is converted element by element first, which costs more
         than the search. Weights must be at least 0, a terminal weight as long as
         every pass costs at least 0: else, and on NaN, ``ValueError``. An edge at
-        infinity is never passed.
+        infinity is never passed. An unknown or excluded source raises
+        ``ValueError``; an unknown or excluded target gives ``[]``.
         """
         _distance, path = _dijkstra_ctx(self._graph._graph_capsule, weights, source, target, *self._masks())
         return path
@@ -2294,7 +2311,10 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         source: NodeIdT,
         cutoff: float | None = None,
     ) -> dict[NodeIdT, float]:
-        """Return {node_id: distance} for all nodes reachable from source. Weights as in ``shortest_path``."""
+        """Return {node_id: distance} for all nodes reachable from source.
+
+        Weights and source as in ``shortest_path``.
+        """
         cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
         return _shortest_path_lengths_ctx(
             self._graph._graph_capsule, weights, source, cutoff_or_unbounded, *self._masks()
@@ -2306,14 +2326,20 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         sources: Sequence[NodeIdT],
         cutoff: float | None = None,
     ) -> dict[NodeIdT, float]:
-        """Return {node_id: distance} from nearest source to each reachable node. Weights as in ``shortest_path``."""
+        """Return {node_id: distance} from nearest source to each reachable node.
+
+        Weights and each source as in ``shortest_path``.
+        """
         cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
         return _multi_source_dijkstra_ctx(
             self._graph._graph_capsule, weights, sources, cutoff_or_unbounded, *self._masks()
         )
 
     def eccentricity(self, weights: list[float], source: NodeIdT) -> float:
-        """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
+        """Return the eccentricity of source (max shortest-path distance).
+
+        Weights and source as in ``shortest_path``.
+        """
         lengths = self.shortest_path_lengths(weights, source)
         if not lengths:
             return 0.0

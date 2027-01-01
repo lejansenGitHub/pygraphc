@@ -1,6 +1,7 @@
 """The path functions' answers at the edge of their contract, in every form of each function.
 
-A weighted search needs weights of at least 0. Node ids are 10, 20, 30 and 40, so an id is never mistaken for an index.
+A weighted search needs weights of at least 0, and every search a source that is a node of the graph and not excluded.
+Node ids are 10, 20, 30 and 40, and 99 is no node, so an id is never mistaken for an index.
 """
 
 from __future__ import annotations
@@ -11,12 +12,23 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 import pytest
-from path_function_forms import FORMS, WEIGHTED_FUNCTIONS, call, error_in_own_process, search_arguments
+from path_function_forms import (
+    FORMS,
+    FUNCTION_FORMS,
+    FUNCTION_VIEW_FORMS,
+    VIEW_FORMS,
+    WEIGHTED_FUNCTIONS,
+    call,
+    error_in_own_process,
+    search_arguments,
+)
 
 from pygraphc import Graph
 
 A, B, C, D = 10, 20, 30, 40
 """Node ids of the nodes a, b, c and d."""
+Z = 99
+"""A node id that no graph here has."""
 AS_LIST_OR_BUFFER = pytest.mark.parametrize("as_weights", [list, partial(array, "d")], ids=["list", "buffer"])
 """Weights as a list, converted one by one, and as a float64 buffer, handed to C as is: two ways through the checks."""
 AsWeights = Callable[[list[float]], Sequence[float]]
@@ -121,3 +133,78 @@ def test_dag_longest_path_still_takes_a_negative_weight() -> None:
 
     # --- Assert ---
     assert graph.dag_longest_path([-1.0]) == [A]
+
+
+# ── unknown and excluded sources ──
+
+
+@pytest.mark.parametrize(("function_name", "form"), FUNCTION_FORMS)
+def test_an_unknown_source_is_refused(function_name: str, form: str) -> None:
+    """bfs and all_edge_paths always refused one; the others answered as if z had no neighbours.
+
+    The texts are those bfs has.
+    """
+    # --- Input ---
+    # the lone node a; the search starts at z, which is no node
+    arguments = search_arguments(function_name, [], Z, A)
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source not in node_ids$"):
+        call(function_name, form, [A], [], *arguments)
+
+
+@pytest.mark.parametrize(("function_name", "form"), FUNCTION_FORMS)
+def test_an_unknown_source_on_a_graph_without_nodes_is_refused(function_name: str, form: str) -> None:
+    """On a graph without nodes the index map is empty; bfs looked into it anyway and crashed, so the call runs in a
+    process of its own."""
+    # --- Input ---
+    # no nodes; the search starts at z
+    arguments = search_arguments(function_name, [], Z, Z)
+
+    # --- Assert ---
+    assert error_in_own_process(function_name, form, [], [], *arguments) == "source not in node_ids"
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_any_unknown_source_of_several_is_refused(form: str) -> None:
+    """A source that is no node is a mistake of the caller, whether it comes alone or next to a known one."""
+    # --- Input ---
+    # the lone node a; the search starts at a and z
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source not in node_ids$"):
+        call("multi_source_shortest_path_lengths", form, [A], [], [], [A, Z])
+
+
+@pytest.mark.parametrize(("function_name", "form"), FUNCTION_VIEW_FORMS)
+def test_an_excluded_source_is_refused(function_name: str, form: str) -> None:
+    """The view has no node a, as if it were unknown; the weighted searches used to answer with no path or {}."""
+    # --- Input ---
+    # a - b with a excluded; the search starts at a, towards b
+    arguments = search_arguments(function_name, [1.0], A, B)
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
+        call(function_name, form, [A, B], [(A, B)], *arguments, excluded_nodes=[A])
+
+
+@pytest.mark.parametrize("form", VIEW_FORMS)
+def test_a_path_from_an_excluded_node_to_itself_is_refused(form: str) -> None:
+    """The shortcut for a path from a node to itself used to run before the node mask was read, and answered [a]."""
+    # --- Input ---
+    # the lone node a, excluded; a path from a to a
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
+        call("shortest_path", form, [A], [], [], A, A, excluded_nodes=[A])
+
+
+@pytest.mark.parametrize("form", VIEW_FORMS)
+def test_any_excluded_source_of_several_is_refused(form: str) -> None:
+    """An excluded source used to be skipped quietly next to a kept one; it is refused as when it comes alone."""
+    # --- Input ---
+    # a - b with a excluded; the search starts at b and a
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
+        call("multi_source_shortest_path_lengths", form, [A, B], [(A, B)], [1.0], [B, A], excluded_nodes=[A])

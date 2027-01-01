@@ -39,6 +39,10 @@ PYGRAPHC_INTERNAL int node_id_parse_split(PyObject *node_ids_obj, PyObject *firs
                                       NodeIdContext *context);
 PYGRAPHC_INTERNAL int parse_mask(PyObject *mask_obj, Py_ssize_t expected_length,
                                  const uint8_t **mask_out, Py_buffer *mask_buffer);
+/* The node index of a search's source: -1 with ValueError set when the graph has no such node. */
+PYGRAPHC_INTERNAL int parse_source(NodeIdContext *node_ids, PyObject *source_obj);
+/* 0, or -1 with ValueError set when the node mask (NULL: none) excludes the source. */
+PYGRAPHC_INTERNAL int refuse_excluded_source(const uint8_t *node_mask, int source);
 /* What parse_counted_weights checks while it reads the weights. */
 typedef enum {
     WEIGHTS_ANY,            /* every value */
