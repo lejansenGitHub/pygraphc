@@ -1,0 +1,10 @@
+function: shortest_path
+graph: one-edge
+purpose: >-
+  A negative weight is refused, not searched. 101 weighs minus one, so the search raises a ValueError.
+arguments:
+  source: 1
+  target: 2
+  weights: {101: -1}
+expected:
+  error: ValueError
