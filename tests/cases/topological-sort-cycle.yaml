@@ -1,0 +1,6 @@
+function: topological_sort
+graph: directed-cycle-of-three
+purpose: >-
+  A graph with a directed cycle has no topological order and is refused.
+expected:
+  error: ValueError

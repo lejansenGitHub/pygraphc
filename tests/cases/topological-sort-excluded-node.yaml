@@ -1,0 +1,9 @@
+function: topological_sort
+graph: directed-two-routes-and-cross-edge
+purpose: >-
+  An excluded node is left out of the order, and so are its edges. Without 2, only 1, 3 and 4 are ordered, along 102
+  and 105.
+arguments:
+  excluded_nodes: [2]
+expected:
+  order: [1, 3, 4]
