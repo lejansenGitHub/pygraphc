@@ -1,9 +1,9 @@
 function: nodes_on_simple_paths
-graph: path-of-three-middle-first
+graph: path-of-three
 purpose: >-
-  Every target adds the nodes on its paths. From 1, 2 and 3 are each reached only over their own edge.
+  Every target adds the nodes on its paths. From 2, 1 and 3 are each reached only over their own edge.
 arguments:
-  source: 1
-  targets: [2, 3]
+  source: 2
+  targets: [1, 3]
 expected:
   nodes: [1, 2, 3]

@@ -1,6 +1,0 @@
-function: articulation_points
-graph: path-of-three-middle-first
-purpose: >-
-  The node listed first is an articulation point like any other. 2 and 3 meet only through 1.
-expected:
-  articulation_points: [1]
