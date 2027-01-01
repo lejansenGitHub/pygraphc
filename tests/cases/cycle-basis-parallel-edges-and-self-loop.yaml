@@ -1,0 +1,7 @@
+function: cycle_basis
+graph: two-parallel-edges-and-self-loop
+purpose: >-
+  Parallel edges and a self-loop are cycles too. 101 and 102 make a cycle through 1 and 2, the loop 103 one through 2
+  alone.
+expected:
+  cycles: [[1, 2], [2]]

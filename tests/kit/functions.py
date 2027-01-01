@@ -773,6 +773,26 @@ DAG_LONGEST_PATH = Function(
 )
 
 
+# --- cycle_basis ---
+
+
+CYCLE_BASIS = Function(
+    name="cycle_basis",
+    signature_of=pygraphc.cycle_basis,
+    result={"cycles": "groups"},
+    forms=(
+        Form("by_edge_index", lambda inputs: {"cycles": inputs.view_by_edge_index().cycle_basis()}),
+        Form("by_branch_id", lambda inputs: {"cycles": inputs.view_by_branch_id().cycle_basis()}),
+        Form("graph", lambda inputs: {"cycles": inputs.graph().cycle_basis()}, takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: {"cycles": pygraphc.cycle_basis(inputs.node_ids, inputs.edges)},
+            takes_masks=False,
+            directed=False,
+        ),
+    ),
+)
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -793,5 +813,6 @@ FUNCTION_BY_NAME = {
         WEAKLY_CONNECTED_COMPONENTS,
         TOPOLOGICAL_SORT,
         DAG_LONGEST_PATH,
+        CYCLE_BASIS,
     )
 }
