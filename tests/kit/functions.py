@@ -195,11 +195,6 @@ CONNECTED_COMPONENTS = Function(
             lambda inputs: _components(inputs.view_by_edge_index().connected_components()),
             _nodes_only,
         ),
-        Form(
-            "nodes_by_branch_id",
-            lambda inputs: _components(inputs.view_by_branch_id().connected_components()),
-            _nodes_only,
-        ),
         Form("component_of_each_node", _component_of_each_node, _nodes_only),
         Form("component_labels", _components_by_label, _nodes_only),
         Form(

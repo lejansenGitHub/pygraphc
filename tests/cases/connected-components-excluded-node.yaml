@@ -1,9 +1,8 @@
 function: connected_components
 graph: triangle-and-pendant-edge
 purpose: >-
-  An excluded node breaks connectivity, but its edges stay collected, each by the component of its other end. 2 is
-  excluded; 1 and 3 stay joined by 103 and collect 101 and 102 as well, and 4 alone collects 104. 2 is the second end
-  of 101 and 104 but the first end of 102, so code that looks at one end only fails.
+  An excluded node breaks connectivity, but its edges stay with the component of their other end. Without 2, nodes 1
+  and 3 stay joined by 103 and also collect 101 and 102, while 4 alone collects 104.
 arguments:
   excluded_nodes: [2]
 expected:

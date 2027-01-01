@@ -1,6 +1,6 @@
 function: connected_components
 graph: single-node
 purpose: >-
-  The smallest graph. Its only node is its own component, asked for by itself too.
+  A graph of one node has one component, that node.
 expected:
   components: [[1]]

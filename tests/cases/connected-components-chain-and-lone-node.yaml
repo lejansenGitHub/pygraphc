@@ -1,8 +1,7 @@
 function: connected_components
 graph: two-edges-into-the-middle-and-lone-node
 purpose: >-
-  Nodes joined by a chain of edges share one component, and a node without edges is a component of its own. 1 and 3
-  are not neighbours, yet 2 joins them, so {1, 2, 3} is one component with both edges; 4 has no edge. Both edges end
-  at 2, so a union that links the nodes instead of their roots leaves 1 and 3 apart.
+  Nodes joined through others share one component, and a node without edges is one of its own. 1 and 3 are not
+  neighbours but both reach 2, so {1, 2, 3} is one component with both edges, and 4 stands alone.
 expected:
   components: [[1, 2, 3, 101, 102], [4]]
