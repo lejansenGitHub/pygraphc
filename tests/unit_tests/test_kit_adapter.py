@@ -203,3 +203,25 @@ def test_files_refuses_a_case_of_an_unknown_function() -> None:
 
     # --- Assert ---
     assert answer == {"error": {"type": "ValueError", "message": "spanning_tree is not a function of the kit"}}
+
+
+def test_graph_text_writes_whole_numbers_without_fraction_and_leaves_out_empty_fields() -> None:
+    """Positions as 1.0 are written as 1, a position of null is left out, other numbers stay as they are."""
+    # --- Input ---
+    graph = {
+        "description": "Two nodes joined by one edge.",
+        "directed": False,
+        "nodes": [{"id": 1, "x": 0.0, "y": 1.5}, {"id": 2, "x": 2.0, "y": 1.0}],
+        "edges": [{"id": 101, "terminals": [1, 2], "x": None, "y": None}],
+    }
+
+    # --- Execution ---
+    text = graph_text(graph)
+
+    # --- Assert ---
+    assert text.splitlines()[3:] == [
+        "  - {id: 1, x: 0, y: 1.5}",
+        "  - {id: 2, x: 2, y: 1}",
+        "edges:",
+        "  - {id: 101, terminals: [1, 2]}",
+    ]
