@@ -1,0 +1,9 @@
+function: eccentricity
+graph: path-of-three
+purpose: >-
+  The eccentricity is the length to the farthest node. From 2, 1 lies at 1 and 3 at 2.
+arguments:
+  weights: {101: 1, 102: 2}
+  source: 2
+expected:
+  eccentricity: 2

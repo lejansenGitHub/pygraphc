@@ -1,0 +1,9 @@
+function: shortest_path_lengths
+graph: single-node
+purpose: >-
+  The source lies at 0 from itself, also in a graph without edges.
+arguments:
+  weights: {}
+  source: 1
+expected:
+  lengths: {1: 0}
