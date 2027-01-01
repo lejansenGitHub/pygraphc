@@ -1,4 +1,4 @@
-description: Three parallel edges from one node to another.
+description: Two parallel edges from one node to another.
 directed: true
 nodes:
   - {id: 1, x: 0, y: 0}
@@ -6,4 +6,3 @@ nodes:
 edges:
   - {id: 101, terminals: [1, 2]}
   - {id: 102, terminals: [1, 2]}
-  - {id: 103, terminals: [1, 2]}

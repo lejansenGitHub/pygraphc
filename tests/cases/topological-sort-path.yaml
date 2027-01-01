@@ -1,0 +1,6 @@
+function: topological_sort
+graph: directed-path-of-three
+purpose: >-
+  Every node comes after the nodes its edges come from. The edges lead from 1 to 2 to 3.
+expected:
+  order: [1, 2, 3]
