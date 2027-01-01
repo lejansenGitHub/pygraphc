@@ -1,11 +1,12 @@
 """Runs every case of `tests/cases/` through every form of its function: as written, renumbered and relisted.
 
 A case names a function of the kit, a graph of `tests/graphs/` and the expected result; the adapter in `tests/kit/`
-runs it. Neither the ids nor the order of the lists may change a result. The renumbered run gives every id a new
-number beyond all indices, in reverse order, so code that returns an index for an id or sorts by id fails. The
-relisted runs turn the lists until each node and each edge has come first, so code that depends on where it starts
-fails. A case whose kept edge has an excluded end depends on multi-terminal edge cases 1 and 2 of the README and
-carries the marker `multi_terminal_edge_case`.
+runs it. Neither the ids nor the order of the lists nor the order of an undirected edge's ends may change a result.
+The renumbered run gives every id a new number beyond all indices, in reverse order, so code that returns an index for
+an id or sorts by id fails. The relisted runs turn the lists until each node and each edge has come first, so code
+that depends on where it starts fails. The run with swapped ends names every undirected edge from its other end, so
+code that follows an edge one way only fails. A case whose kept edge has an excluded end depends on multi-terminal
+edge cases 1 and 2 of the README and carries the marker `multi_terminal_edge_case`.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ def _renumbered(case: dict[str, Any]) -> dict[str, Any]:
     return renamed(case, lambda node_or_edge_id: 2000 - node_or_edge_id)
 
 
+def _ends_swapped(edge: dict[str, Any]) -> dict[str, Any]:
+    return {**edge, "terminals": edge["terminals"][::-1]}
+
+
 def _turned(elements: Sequence[Any], turns: int) -> list[Any]:
     """The elements from the one at `turns` on, then those before it."""
     start = turns % max(len(elements), 1)
@@ -43,6 +48,11 @@ def _runs() -> list[object]:
         function, inputs = inputs_of(case)
         graph = case["graph"]
         variants = {"as_written": case, "renumbered": _renumbered(case)}
+        if graph["edges"] and not graph["directed"]:
+            variants["ends_swapped"] = {
+                **case,
+                "graph": {**graph, "edges": [_ends_swapped(edge) for edge in graph["edges"]]},
+            }
         for turns in range(1, max(len(graph["nodes"]), len(graph["edges"]))):
             lists = {key: _turned(graph[key], turns) for key in ("nodes", "edges")}
             variants[f"relisted_{turns}"] = {**case, "graph": {**graph, **lists}}
