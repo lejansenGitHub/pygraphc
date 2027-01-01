@@ -1,0 +1,8 @@
+function: planar_embedding
+graph: triangular-prism
+purpose: >-
+  Faces of one drawing may differ in length. The prism has two triangles, the outer one among them, and three faces of
+  four edges; up to reflection it has only this one drawing without crossings.
+expected:
+  planar: true
+  faces: [[101, 102, 103], [104, 105, 106], [101, 108, 104, 107], [102, 109, 105, 108], [103, 107, 106, 109]]

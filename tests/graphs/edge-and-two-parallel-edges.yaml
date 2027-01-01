@@ -1,12 +1,10 @@
-description: Four nodes in a row, the last two joined by two parallel edges.
+description: Three nodes in a row, joined by one edge and then by two parallel edges.
 directed: false
 nodes:
   - {id: 1, x: 0, y: 0}
   - {id: 2, x: 2, y: 0}
   - {id: 3, x: 4, y: 0}
-  - {id: 4, x: 6, y: 0}
 edges:
   - {id: 101, terminals: [1, 2]}
   - {id: 102, terminals: [2, 3]}
-  - {id: 103, terminals: [3, 4]}
-  - {id: 104, terminals: [3, 4]}
+  - {id: 103, terminals: [2, 3]}

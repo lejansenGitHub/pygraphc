@@ -1,5 +1,5 @@
 function: topological_sort
-graph: directed-cycle-of-three
+graph: directed-cycle-of-two
 purpose: >-
   A graph with a directed cycle has no topological order and is refused.
 expected:

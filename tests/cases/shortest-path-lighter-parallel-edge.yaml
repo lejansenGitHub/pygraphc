@@ -1,10 +1,10 @@
 function: shortest_path
 graph: parallel-edges-and-detour
 purpose: >-
-  Of two parallel edges the lighter one counts: through 2 the way weighs five, the detour through 4 six.
+  Of two parallel edges the lighter one counts. 101 weighs five and 102 ten, the detour through 3 six.
 arguments:
   source: 1
-  target: 3
-  weights: {101: 1, 102: 10, 103: 4, 104: 3, 105: 3}
+  target: 2
+  weights: {101: 5, 102: 10, 103: 3, 104: 3}
 expected:
-  path: [1, 2, 3]
+  path: [1, 2]

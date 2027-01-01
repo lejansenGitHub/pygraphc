@@ -1,13 +1,13 @@
 function: min_cost_flow
-graph: directed-two-routes
+graph: directed-edge-and-detour
 purpose: >-
-  The cheapest way is filled first and the rest takes the next one. Of five units from 1 to 4, three go through 2 at 2
-  per unit, as many as it holds, and two through 3 at 4 per unit.
+  The cheapest way is filled first, even if it has more edges, and the rest takes the next one. Of five units from 1
+  to 3, three go through 2 at 1 + 2 = 3 per unit, as many as it holds, and two over 101 at 5 per unit.
 arguments:
-  capacities: {101: 3, 102: 3, 103: 5, 104: 5}
-  costs: {101: 1, 102: 1, 103: 2, 104: 2}
-  supplies: {1: 5, 2: 0, 3: 0, 4: -5}
+  capacities: {101: 5, 102: 3, 103: 3}
+  costs: {101: 5, 102: 1, 103: 2}
+  supplies: {1: 5, 2: 0, 3: -5}
 expected:
   feasible: true
-  total_cost: 14
-  flow: {101: 3, 102: 3, 103: 2, 104: 2}
+  total_cost: 19
+  flow: {101: 2, 102: 3, 103: 3}

@@ -1,13 +1,13 @@
 function: min_cost_flow
-graph: directed-two-sources-merge
+graph: directed-edge-and-detour
 purpose: >-
-  Two sources share the cheap edge to the sink as far as it holds. 103 takes four of the five units, and of the units
-  from 2 the fifth takes the dear edge 104.
+  Two sources share the cheap edge to the sink as far as it holds. 103 takes the three units from 2 and one from 1,
+  and the other unit from 1 takes the dear edge 101.
 arguments:
-  capacities: {101: 4, 102: 4, 103: 4, 104: 4}
-  costs: {101: 1, 102: 2, 103: 1, 104: 6}
-  supplies: {1: 2, 2: 3, 3: 0, 4: -5}
+  capacities: {101: 4, 102: 4, 103: 4}
+  costs: {101: 6, 102: 1, 103: 1}
+  supplies: {1: 2, 2: 3, 3: -5}
 expected:
   feasible: true
-  total_cost: 16
-  flow: {101: 2, 102: 2, 103: 4, 104: 1}
+  total_cost: 11
+  flow: {101: 1, 102: 1, 103: 4}

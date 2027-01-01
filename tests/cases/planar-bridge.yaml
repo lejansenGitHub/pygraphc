@@ -1,0 +1,7 @@
+function: planar_embedding
+graph: one-edge
+purpose: >-
+  An edge on no cycle lies twice on the face around it, once along each side. 101 alone has only that one face.
+expected:
+  planar: true
+  faces: [[101, 101]]
