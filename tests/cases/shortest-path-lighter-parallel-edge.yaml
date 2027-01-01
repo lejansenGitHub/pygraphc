@@ -1,9 +1,7 @@
 function: shortest_path
 graph: parallel-edges-and-detour
 purpose: >-
-  Of two parallel edges the lighter one counts. 101 weighs one and 102 ten, so the way through 2 weighs five and beats
-  the detour through 4, which weighs six. Code that keeps the heavier of the two, or the last one read, takes the
-  detour.
+  Of two parallel edges the lighter one counts: through 2 the way weighs five, the detour through 4 six.
 arguments:
   source: 1
   target: 3

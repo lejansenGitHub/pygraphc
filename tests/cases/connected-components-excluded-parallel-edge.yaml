@@ -1,8 +1,8 @@
 function: connected_components
 graph: two-parallel-edges
 purpose: >-
-  An edge is excluded by itself, not by the pair of nodes it joins. 101 and 102 both join 1 and 2, and only 101 is
-  excluded. 102 still joins them, so 1 and 2 stay one component, which collects 102 but not 101.
+  Excluding one of two parallel edges keeps the nodes joined. 102 still joins 1 and 2, so they form one component that
+  collects 102 but not the excluded 101.
 arguments:
   excluded_edges: [101]
 expected:

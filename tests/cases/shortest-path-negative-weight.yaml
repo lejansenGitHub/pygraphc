@@ -1,7 +1,7 @@
 function: shortest_path
 graph: one-edge
 purpose: >-
-  A negative weight is refused, not searched. 101 weighs minus one, so the search raises a ValueError.
+  A negative weight is refused with an error. 101 weighs minus one.
 arguments:
   source: 1
   target: 2

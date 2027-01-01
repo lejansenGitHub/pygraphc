@@ -1,8 +1,7 @@
 function: shortest_path
 graph: one-edge
 purpose: >-
-  An excluded source is refused. 1 is excluded from the view, so a path from it raises a ValueError instead of
-  starting there.
+  A path from an excluded node is refused with an error. 1 is excluded from the view.
 arguments:
   source: 1
   target: 2

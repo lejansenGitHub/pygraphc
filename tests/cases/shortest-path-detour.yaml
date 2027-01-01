@@ -1,8 +1,8 @@
 function: shortest_path
 graph: triangle
 purpose: >-
-  The path counts weight, not edges. The direct edge 103 weighs five, the two edges through 2 weigh one each, so the
-  path from 1 to 3 goes through 2.
+  The path counts weight, not edges. The direct edge 103 weighs five, the way through 2 weighs two, so the path from 1
+  to 3 goes through 2.
 arguments:
   source: 1
   target: 3

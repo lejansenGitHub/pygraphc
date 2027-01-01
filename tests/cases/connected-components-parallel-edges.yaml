@@ -1,7 +1,6 @@
 function: connected_components
 graph: two-parallel-edges
 purpose: >-
-  Parallel edges stay two edges. 101 and 102 both join 1 and 2, and each has its own branch id, so the one component
-  collects both, not one per pair of nodes.
+  Parallel edges stay two edges. 101 and 102 both join 1 and 2, and their one component collects both.
 expected:
   components: [[1, 2, 101, 102]]
