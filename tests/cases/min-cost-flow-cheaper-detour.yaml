@@ -1,0 +1,13 @@
+function: min_cost_flow
+graph: directed-edge-and-detour
+purpose: >-
+  The flow takes the cheapest way, not the one with the fewest edges. 101 costs 5 per unit, the way through 2 only 1 +
+  2 = 3.
+arguments:
+  capacities: {101: 3, 102: 3, 103: 3}
+  costs: {101: 5, 102: 1, 103: 2}
+  supplies: {1: 3, 2: 0, 3: -3}
+expected:
+  feasible: true
+  total_cost: 9
+  flow: {101: 0, 102: 3, 103: 3}

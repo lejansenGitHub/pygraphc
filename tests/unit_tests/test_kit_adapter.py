@@ -99,6 +99,18 @@ def test_run_answers_with_the_result() -> None:
             "weights has no value for the edges [101, 102, 103]",
         ),
         (
+            {
+                "function": "min_cost_flow",
+                "arguments": {
+                    "capacities": {101: 1, 102: 1, 103: 1},
+                    "costs": {101: 1, 102: 1, 103: 1},
+                    "supplies": {},
+                },
+                "graph": _triangle(),
+            },
+            "supplies has no value for the nodes [1, 2, 3]",
+        ),
+        (
             {"function": "two_edge_connected_components", "arguments": {"excluded_nodes": [1]}},
             "two_edge_connected_components takes no argument ['excluded_nodes']",
         ),
@@ -109,6 +121,7 @@ def test_run_answers_with_the_result() -> None:
         "missing-argument",
         "repeated-id",
         "edges-without-a-value",
+        "nodes-without-a-value",
         "mask-where-no-form-takes-one",
     ],
 )
