@@ -41,25 +41,11 @@ def test_without_nodes_returns_view(chain):
 # ── Connected components ──
 
 
-def test_cc_exclude_middle_splits(chain):
-    """Excluding node 3 splits chain into {1,2} and {4,5}."""
-    view = chain.without_nodes([3])
-    comps = sorted(view.connected_components(), key=min)
-    assert comps == [{1, 2}, {4, 5}]
-
-
 def test_cc_exclude_endpoint(chain):
     """Excluding node 1 leaves {2,3,4,5}."""
     view = chain.without_nodes([1])
     comps = list(view.connected_components())
     assert comps == [{2, 3, 4, 5}]
-
-
-def test_cc_exclude_all_nodes(chain):
-    """Excluding all nodes yields empty result."""
-    view = chain.without_nodes([1, 2, 3, 4, 5])
-    comps = list(view.connected_components())
-    assert comps == []
 
 
 def test_cc_exclude_nonexistent_node(chain):

@@ -1,8 +1,9 @@
 """Tests for ``connected_component``, the single-component accessor on ``Graph`` and ``GraphView``.
 
 The accessor is checked against the ``connected_components`` generator on
-random multigraphs and masked views, and on the degenerate shapes: the empty
-graph, a single node, one giant component and all singletons.
+random multigraphs and masked views, and for its errors and the byte layout of
+its labels. The drawn cases (``cases/connected-components-*.yaml``) ask it for
+every node, a graph of one node and both of its strategies among them.
 """
 
 import random
@@ -43,32 +44,6 @@ def random_view(rng: random.Random, nodes: list[int], edges: list[tuple[int, int
     return graph.without_edges(excluded_edges).without_nodes(excluded_nodes)
 
 
-def test_connected_component_returns_the_component_of_the_node():
-    """The accessor answers with the whole component, whichever member is asked."""
-    # --- Input ---
-    #  10 -- 20 -- 30    40 -- 50    60
-    graph = Graph([10, 20, 30, 40, 50, 60], [(10, 20), (20, 30), (40, 50)])
-
-    # --- Assert ---
-    assert graph.connected_component(10) == {10, 20, 30}
-    assert graph.connected_component(30) == {10, 20, 30}
-    assert graph.connected_component(50) == {40, 50}
-    assert graph.connected_component(60) == {60}
-
-
-def test_connected_component_of_the_degenerate_shapes():
-    """A single node is its own component; one giant component and all singletons
-    are the two extremes of how much one answer costs."""
-    # --- Input ---
-    giant = Graph(list(range(50)), [(index, index + 1) for index in range(49)])
-    singletons = Graph(list(range(50)), [])
-
-    # --- Assert ---
-    assert Graph([7], []).connected_component(7) == {7}
-    assert giant.connected_component(25) == set(range(50))
-    assert singletons.connected_component(25) == {25}
-
-
 def test_connected_component_rejects_an_unknown_node_and_the_empty_graph():
     """A node that is not in the graph has no component, so the answer is an error, not an empty set."""
     # --- Assert ---
@@ -78,25 +53,18 @@ def test_connected_component_rejects_an_unknown_node_and_the_empty_graph():
         Graph([], []).connected_component(0)
 
 
+def test_connected_component_rejects_an_excluded_node():
+    """An excluded node is in the graph but in no component of the view, so the answer is an error too."""
+    # --- Assert ---
+    with pytest.raises(ValueError, match="node 2 is excluded from this view"):
+        Graph([1, 2], [(1, 2)]).without_nodes([2]).connected_component(2)
+
+
 def test_connected_component_rejects_a_directed_graph():
     """Like ``connected_components``, the accessor is undirected only."""
     # --- Assert ---
     with pytest.raises(TypeError, match="connected_component is not defined for directed graphs"):
         Graph([0, 1], [(0, 1)], directed=True).connected_component(0)
-
-
-def test_connected_component_on_a_view_respects_both_masks():
-    """An excluded edge stops connecting and an excluded node has no component at all."""
-    # --- Input ---
-    #  1 -- 2 -- 3 -- 4, edge index 1 (2--3) excluded, node 4 excluded
-    graph = Graph([1, 2, 3, 4], [(1, 2), (2, 3), (3, 4)])
-    view = graph.without_edges([1]).without_nodes([4])
-
-    # --- Assert ---
-    assert view.connected_component(1) == {1, 2}
-    assert view.connected_component(3) == {3}
-    with pytest.raises(ValueError, match="node 4 is excluded from this view"):
-        view.connected_component(4)
 
 
 def test_connected_component_agrees_with_connected_components_on_random_multigraphs():
@@ -144,21 +112,3 @@ def test_connected_component_skips_hits_that_straddle_two_neighbouring_labels():
     assert straddling_hits > 0
     assert graph.connected_component(0) == {0, 256}
     assert graph.connected_component(256) == {0, 256}
-
-
-def test_connected_component_is_right_for_a_large_a_small_and_a_singleton_member():
-    """Three components of very different sizes in one graph, which on the current
-    threshold routes the first through the label pass and the others through the byte
-    scan. The answers are what is asserted; the routing is not observable from here,
-    so forcing either strategy leaves this test passing."""
-    # --- Input ---
-    #  a component of 120 nodes, one of five and one singleton, in a graph of 200
-    large = set(range(120))
-    small = {150, 151, 152, 153, 154}
-    edges = [(index, index + 1) for index in range(119)] + [(index, index + 1) for index in range(150, 154)]
-    graph = Graph(list(range(200)), edges)
-
-    # --- Assert ---
-    assert graph.connected_component(60) == large
-    assert graph.connected_component(152) == small
-    assert graph.connected_component(199) == {199}
