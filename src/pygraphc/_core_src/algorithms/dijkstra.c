@@ -345,15 +345,17 @@ int shortest_path_distances(const GraphContext *graph, const double *weights, co
             distance[source]=0.0; int heap_slot=min_heap.size++; heap[heap_slot]=source; heap_position[source]=heap_slot; min_heap_sift_up(&min_heap,heap_slot);
         }
     }
-    if (terminals && pass_weights->shifts)
-        relax_until_settled(graph, weights, two_terminal_edge_mask, edge_mask, terminal_mask, node_mask,
-                            use_cutoff, cutoff, &min_heap, settled_edges, pass_weights, uses_labels ? &labels : NULL, 0, 1, 1);
-    else if (terminals)
-        relax_until_settled(graph, weights, two_terminal_edge_mask, edge_mask, terminal_mask, node_mask,
-                            use_cutoff, cutoff, &min_heap, settled_edges, pass_weights, NULL, 0, 1, 0);
-    else
-        relax_until_settled(graph, weights, two_terminal_edge_mask, NULL, NULL, node_mask, use_cutoff, cutoff,
-                            &min_heap, NULL, pass_weights, NULL, 0, 0, 0);
+    if (graph->has_adjacency) {
+        if (terminals && pass_weights->shifts)
+            relax_until_settled(graph, weights, two_terminal_edge_mask, edge_mask, terminal_mask, node_mask,
+                                use_cutoff, cutoff, &min_heap, settled_edges, pass_weights, uses_labels ? &labels : NULL, 0, 1, 1);
+        else if (terminals)
+            relax_until_settled(graph, weights, two_terminal_edge_mask, edge_mask, terminal_mask, node_mask,
+                                use_cutoff, cutoff, &min_heap, settled_edges, pass_weights, NULL, 0, 1, 0);
+        else
+            relax_until_settled(graph, weights, two_terminal_edge_mask, NULL, NULL, node_mask, use_cutoff, cutoff,
+                                &min_heap, NULL, pass_weights, NULL, 0, 0, 0);
+    }
     free_arrival_labels(&labels);
     free(heap);free(heap_position);free(settled_edges);
     *distance_out = distance;

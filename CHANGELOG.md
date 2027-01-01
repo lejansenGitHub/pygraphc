@@ -347,6 +347,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   empty set, and where `multi_source_shortest_path_lengths` skipped the source. A
   path from an excluded node to itself was `[node]`. `bfs` on a graph without
   nodes crashed the interpreter. Unknown and excluded targets are unchanged.
+- On a graph without edges `Graph.bfs` and `GraphView.bfs` return `[source]` and
+  the lengths `{source: 0.0}` (each source at 0), in every form, as on a graph
+  whose edges lead elsewhere. They returned `[]` and `{}`; the module `bfs`
+  already returned `[source]`.
 - Weighted algorithms (`shortest_path`, `shortest_path_lengths`,
   `multi_source_shortest_path_lengths`, `eccentricity`, `dag_longest_path`)
   now raise `ValueError` when the weights length differs from the edge count.

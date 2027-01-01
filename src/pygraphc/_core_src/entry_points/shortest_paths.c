@@ -132,7 +132,7 @@ static PyObject *shortest_path_lengths_from(const GraphContext *graph, PyObject 
     int use_cutoff = (cutoff >= 0.0);
     PyObject *result = PyDict_New();
     if (!result) return NULL;
-    if (node_count == 0 || !graph->has_adjacency) return result;
+    if (node_count == 0) return result;
     const uint8_t *edge_mask; Py_buffer edge_mask_buffer;
     if (parse_mask(edge_mask_obj, graph->node_ids.edges.edge_count, &edge_mask, &edge_mask_buffer) < 0) { Py_DECREF(result); return NULL; }
     const uint8_t *node_mask; Py_buffer node_mask_buffer;

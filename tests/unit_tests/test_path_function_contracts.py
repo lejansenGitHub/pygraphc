@@ -208,3 +208,54 @@ def test_any_excluded_source_of_several_is_refused(form: str) -> None:
     # --- Assert ---
     with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
         call("multi_source_shortest_path_lengths", form, [A, B], [(A, B)], [1.0], [B, A], excluded_nodes=[A])
+
+
+# ── a graph without edges ──
+
+LENGTHS_FUNCTIONS = ("shortest_path_lengths", "multi_source_shortest_path_lengths")
+"""The functions that give the distance of every reached node."""
+DISTANCE_FUNCTIONS = (*LENGTHS_FUNCTIONS, "eccentricity")
+"""The lengths and eccentricity, the largest of them: the functions that search from a source to every node."""
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_bfs_on_a_graph_without_edges_visits_the_source(form: str) -> None:
+    """A search visits its source first, with or without edges; Graph and GraphView used to return []."""
+    # --- Input ---
+    # the lone node a
+
+    # --- Assert ---
+    assert call("bfs", form, [A], [], A) == [A]
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("function_name", LENGTHS_FUNCTIONS)
+def test_the_lengths_on_a_graph_without_edges_hold_the_source_at_0(function_name: str, form: str) -> None:
+    """The source is at distance 0 from itself, as on a graph whose edges lead elsewhere; the lengths used to be {}."""
+    # --- Input ---
+    # the lone node a
+
+    # --- Assert ---
+    assert call(function_name, form, [A], [], *search_arguments(function_name, [], A, A)) == {A: 0.0}
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_several_sources_without_edges_are_each_at_0(form: str) -> None:
+    """Each source is at 0 and nothing else is reached; the order of the sources does not matter."""
+    # --- Input ---
+    # the nodes a and b without an edge; the search starts at b and a
+
+    # --- Assert ---
+    assert call("multi_source_shortest_path_lengths", form, [A, B], [], [], [B, A]) == {A: 0.0, B: 0.0}
+
+
+@pytest.mark.parametrize("form", VIEW_FORMS)
+@pytest.mark.parametrize("function_name", DISTANCE_FUNCTIONS)
+def test_an_excluded_source_on_a_graph_without_edges_is_refused(function_name: str, form: str) -> None:
+    """Without edges the lengths used to return before they read the node mask, so the exclusion went unseen."""
+    # --- Input ---
+    # the lone node a, excluded; the search starts at a
+
+    # --- Assert ---
+    with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
+        call(function_name, form, [A], [], *search_arguments(function_name, [], A, A), excluded_nodes=[A])

@@ -357,8 +357,6 @@ def eccentricity(
 ) -> float:
     """Return the eccentricity of source (max shortest-path distance). Weights and source as in ``shortest_path``."""
     lengths = shortest_path_lengths(node_ids, edges, weights, source)
-    if not lengths:
-        return 0.0
     return max(lengths.values())
 
 
@@ -1567,8 +1565,6 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         Weights and source as in ``shortest_path``.
         """
         lengths = self.shortest_path_lengths(weights, source)
-        if not lengths:
-            return 0.0
         return max(lengths.values())
 
     def min_cost_flow(
@@ -2341,8 +2337,6 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         Weights and source as in ``shortest_path``.
         """
         lengths = self.shortest_path_lengths(weights, source)
-        if not lengths:
-            return 0.0
         return max(lengths.values())
 
     def min_cost_flow(
