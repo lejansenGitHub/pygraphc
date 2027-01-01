@@ -328,6 +328,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `bench_remapped_overhead.py`).
 
 ### Fixed
+- The path searches `shortest_path`, `shortest_path_lengths`,
+  `multi_source_shortest_path_lengths` and `eccentricity` raise `ValueError` on a
+  negative or NaN weight, in every form, naming the first such edge, whatever the
+  source and target. Callers that passed negative weights get an error now where
+  they got an answer: on an undirected graph the lengths ran forever, on a
+  directed one paths and lengths were wrong (edges 1→2 at 2, 1→3 at 1, 2→3 at -2,
+  3→4 at 1 gave the path 1, 3, 4 at 2, while 1, 2, 3, 4 costs 1), and an edge at
+  NaN was never passed. A NaN terminal weight raises too; negative terminal
+  weights keep their rule, every pass costs at least 0. An edge at infinity is
+  still allowed and never passed. The checks run while a list is converted; a
+  float64 buffer, which is otherwise handed to C unread, gets one pass.
 - Weighted algorithms (`shortest_path`, `shortest_path_lengths`,
   `multi_source_shortest_path_lengths`, `eccentricity`, `dag_longest_path`)
   now raise `ValueError` when the weights length differs from the edge count.

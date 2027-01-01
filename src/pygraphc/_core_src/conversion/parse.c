@@ -420,38 +420,66 @@ static int check_weight_count(WeightList *weights, Py_ssize_t expected_count, co
     return -1;
 }
 
-/* Whether any value has its sign bit set: an OR over the bit patterns, which needs no floating point comparison. */
-static int any_sign_bit(const double *values, Py_ssize_t count) {
-    uint64_t sign_bits = 0;
-    for (Py_ssize_t index = 0; index < count; index++) {
-        uint64_t bits;
-        memcpy(&bits, &values[index], sizeof bits);
-        sign_bits |= bits;
-    }
-    return (int)(sign_bits >> 63);
+/* What a weight rule has seen so far: the sign bits of all values ORed, and whether it refused one. */
+typedef struct {
+    uint64_t sign_bits;
+    int refused;
+} WeightScan;
+
+/* Whether the rule refuses a value: NaN always, a value below 0 where the weights must be at least 0. */
+static inline __attribute__((always_inline)) int refuses(double value, const WeightRule rule) {
+    return rule == WEIGHTS_AT_LEAST_ZERO ? !(value >= 0.0) : rule == WEIGHTS_TERMINAL && value != value;
 }
 
-/* Convert a sequence's items to doubles, with tracks_sign also noting whether any has its sign bit set. */
+/* Note one value under the rule; branch free, so that a loop over a buffer vectorizes. */
+static inline __attribute__((always_inline)) void scan_weight(WeightScan *scan, double value, const WeightRule rule) {
+    if (rule == WEIGHTS_TERMINAL) {
+        uint64_t bits;
+        memcpy(&bits, &value, sizeof bits);
+        scan->sign_bits |= bits;
+    }
+    scan->refused |= refuses(value, rule);
+}
+
+static inline __attribute__((always_inline)) void scan_weights(WeightScan *scan, const double *values, Py_ssize_t count,
+                                                               const WeightRule rule) {
+    for (Py_ssize_t index = 0; index < count; index++) scan_weight(scan, values[index], rule);
+}
+
+/*
+ * Fill has_sign_bit from the scan, or, when the rule refused a value, free the weights and raise ValueError
+ * naming the first refused one.
+ */
+static int finish_weights(WeightList *weights, WeightScan scan, const char *counted, WeightRule rule) {
+    weights->has_sign_bit = (int)(scan.sign_bits >> 63);
+    if (!scan.refused) return 0;
+    Py_ssize_t index = 0;
+    while (!refuses(weights->values[index], rule)) index++;
+    char message[200];
+    snprintf(message, sizeof message, "%s %zd has the weight %g; a path search needs %s", counted, index,
+             weights->values[index], rule == WEIGHTS_AT_LEAST_ZERO ? "weights of at least 0" : "numbers as weights");
+    PyErr_SetString(PyExc_ValueError, message);
+    if (weights->owns_memory) free(weights->values);
+    weights->values = NULL;
+    return -1;
+}
+
+/* Convert a sequence's items to doubles, scanning each under the rule. */
 static inline __attribute__((always_inline)) int convert_weights(PyObject **items, Py_ssize_t count, WeightList *weights,
-                                                                 const int tracks_sign) {
-    uint64_t sign_bits = 0;
+                                                                 WeightScan *scan, const WeightRule rule) {
     for (Py_ssize_t index = 0; index < count; index++) {
         double value = PyFloat_AsDouble(items[index]);
         weights->values[index] = value;
-        if (tracks_sign) {
-            uint64_t bits;
-            memcpy(&bits, &value, sizeof bits);
-            sign_bits |= bits;
-        }
+        scan_weight(scan, value, rule);
         if (PyErr_Occurred()) return -1;
     }
-    weights->has_sign_bit = (int)(sign_bits >> 63);
     return 0;
 }
 
 int parse_counted_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t expected_count, const char *counted,
-                          int tracks_sign) {
+                          WeightRule rule) {
     Py_buffer buffer;
+    WeightScan scan = {0, 0};
     weights->has_sign_bit = 0;
     if (PyObject_GetBuffer(weights_obj, &buffer, PyBUF_C_CONTIGUOUS | PyBUF_FORMAT) == 0) {
         if (buffer.format && strcmp(buffer.format, "d") == 0 &&
@@ -460,8 +488,10 @@ int parse_counted_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t
             weights->count = buffer.shape[0];
             weights->owns_memory = 0;
             PyBuffer_Release(&buffer);
-            if (tracks_sign) weights->has_sign_bit = any_sign_bit(weights->values, weights->count);
-            return check_weight_count(weights, expected_count, counted);
+            if (check_weight_count(weights, expected_count, counted) < 0) return -1;
+            if (rule == WEIGHTS_AT_LEAST_ZERO) scan_weights(&scan, weights->values, weights->count, WEIGHTS_AT_LEAST_ZERO);
+            else if (rule == WEIGHTS_TERMINAL) scan_weights(&scan, weights->values, weights->count, WEIGHTS_TERMINAL);
+            return finish_weights(weights, scan, counted, rule);
         }
         PyBuffer_Release(&buffer);
     } else {
@@ -476,15 +506,13 @@ int parse_counted_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t
     weights->values = (double *)malloc((size_t)weight_count * sizeof(double));
     if (!weights->values) { Py_DECREF(weights_fast); PyErr_NoMemory(); return -1; }
     PyObject **weight_items = PySequence_Fast_ITEMS(weights_fast);
-    int status = tracks_sign ? convert_weights(weight_items, weight_count, weights, 1)
-                             : convert_weights(weight_items, weight_count, weights, 0);
+    int status = rule == WEIGHTS_AT_LEAST_ZERO ? convert_weights(weight_items, weight_count, weights, &scan, WEIGHTS_AT_LEAST_ZERO)
+               : rule == WEIGHTS_TERMINAL    ? convert_weights(weight_items, weight_count, weights, &scan, WEIGHTS_TERMINAL)
+                                             : convert_weights(weight_items, weight_count, weights, &scan, WEIGHTS_ANY);
     if (status < 0) { free(weights->values); Py_DECREF(weights_fast); return -1; }
     Py_DECREF(weights_fast);
-    return check_weight_count(weights, expected_count, counted);
-}
-
-int parse_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t expected_edge_count) {
-    return parse_counted_weights(weights_obj, weights, expected_edge_count, "edge", 0);
+    if (check_weight_count(weights, expected_count, counted) < 0) return -1;
+    return finish_weights(weights, scan, counted, rule);
 }
 
 /*

@@ -39,10 +39,18 @@ PYGRAPHC_INTERNAL int node_id_parse_split(PyObject *node_ids_obj, PyObject *firs
                                       NodeIdContext *context);
 PYGRAPHC_INTERNAL int parse_mask(PyObject *mask_obj, Py_ssize_t expected_length,
                                  const uint8_t **mask_out, Py_buffer *mask_buffer);
-PYGRAPHC_INTERNAL int parse_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t expected_edge_count);
-/* parse_weights for a count of other things than edges, named in the error message; tracks_sign fills has_sign_bit. */
+/* What parse_counted_weights checks while it reads the weights. */
+typedef enum {
+    WEIGHTS_ANY,            /* every value */
+    WEIGHTS_AT_LEAST_ZERO,  /* a path search over two-terminal edges: no value below 0, no NaN */
+    WEIGHTS_TERMINAL,       /* a path search over terminals: no NaN; fills has_sign_bit for parse_pass_weights */
+} WeightRule;
+/*
+ * A float per counted thing (edge or terminal, named in the error messages): a float64 buffer, borrowed, or a
+ * sequence, converted. Returns 0, or -1 with ValueError naming the first value the rule refuses.
+ */
 PYGRAPHC_INTERNAL int parse_counted_weights(PyObject *weights_obj, WeightList *weights, Py_ssize_t expected_count,
-                                            const char *counted, int tracks_sign);
+                                            const char *counted, WeightRule rule);
 PYGRAPHC_INTERNAL int parse_labels(PyObject *labels_obj, int node_count, const int32_t **labels_out, Py_buffer *labels_buffer);
 
 #endif

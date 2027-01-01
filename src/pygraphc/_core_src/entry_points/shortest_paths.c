@@ -33,22 +33,22 @@ PyObject *py_dijkstra_by_node_id(PyObject *self, PyObject *args) {
     if (PyErr_Occurred()) { node_id_context_free(&context); return NULL; }
     int source = node_count > 0 ? intmap_get(&context.node_index_by_node_id, source_node_id) : -1;
     int target = node_count > 0 ? intmap_get(&context.node_index_by_node_id, target_node_id) : -1;
+    WeightList weights;
+    if (parse_counted_weights(weights_obj, &weights, context.edges.edge_count, "edge", WEIGHTS_AT_LEAST_ZERO) < 0) { node_id_context_free(&context); return NULL; }
 
     if (source == target && source >= 0) {
         PyObject *path = PyList_New(1);
         Py_INCREF(context.node_id_items[source]);
         PyList_SET_ITEM(path, 0, context.node_id_items[source]);
-        node_id_context_free(&context);
+        free_weights(&weights); node_id_context_free(&context);
         return Py_BuildValue("(dN)", 0.0, path);
     }
     if (node_count == 0 || source < 0 || target < 0) {
-        node_id_context_free(&context);
+        free_weights(&weights); node_id_context_free(&context);
         PyObject *empty_path = PyList_New(0);
         return Py_BuildValue("(dN)", HUGE_VAL, empty_path);
     }
 
-    WeightList weights;
-    if (parse_weights(weights_obj, &weights, context.edges.edge_count) < 0) { node_id_context_free(&context); return NULL; }
     AdjacencyList adjacency;
     if (build_adjacency(node_count, &context.edges, NULL, &adjacency, 0) < 0) { node_id_context_free(&context); free_weights(&weights); return NULL; }
 
@@ -78,33 +78,35 @@ PyObject *py_dijkstra_ctx(PyObject *self, PyObject *args) {
     if (PyErr_Occurred()) return NULL;
     int source = node_count > 0 ? intmap_get(&graph->node_ids.node_index_by_node_id, source_node_id) : -1;
     int target = node_count > 0 ? intmap_get(&graph->node_ids.node_index_by_node_id, target_node_id) : -1;
+    WeightList weights;
+    if (parse_counted_weights(weights_obj, &weights, terminals ? terminals->terminal_count : edge_count, terminals ? "terminal" : "edge", terminals ? WEIGHTS_TERMINAL : WEIGHTS_AT_LEAST_ZERO) < 0) return NULL;
 
     if (source == target && source >= 0) {
+        free_weights(&weights);
         PyObject *path = PyList_New(1);
         Py_INCREF(graph->node_ids.node_id_items[source]);
         PyList_SET_ITEM(path, 0, graph->node_ids.node_id_items[source]);
         return Py_BuildValue("(dN)", 0.0, path);
     }
     if (node_count == 0 || source < 0 || target < 0) {
+        free_weights(&weights);
         PyObject *empty_path = PyList_New(0);
         return Py_BuildValue("(dN)", HUGE_VAL, empty_path);
     }
 
     const uint8_t *edge_mask; Py_buffer edge_mask_buffer;
-    if (parse_mask(edge_mask_obj, edge_count, &edge_mask, &edge_mask_buffer) < 0) return NULL;
+    if (parse_mask(edge_mask_obj, edge_count, &edge_mask, &edge_mask_buffer) < 0) { free_weights(&weights); return NULL; }
     const uint8_t *node_mask; Py_buffer node_mask_buffer;
-    if (parse_mask(node_mask_obj, node_count, &node_mask, &node_mask_buffer) < 0) { release_mask(&edge_mask_buffer); return NULL; }
+    if (parse_mask(node_mask_obj, node_count, &node_mask, &node_mask_buffer) < 0) { release_mask(&edge_mask_buffer); free_weights(&weights); return NULL; }
     TerminalMask terminal_mask;
-    if (parse_terminal_mask(graph, terminal_mask_obj, edge_mask, &terminal_mask) < 0) { release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); return NULL; }
+    if (parse_terminal_mask(graph, terminal_mask_obj, edge_mask, &terminal_mask) < 0) { release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); free_weights(&weights); return NULL; }
 
     if (node_mask && (node_mask[source] || node_mask[target])) {
-        release_terminal_mask(&terminal_mask); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer);
+        free_weights(&weights); release_terminal_mask(&terminal_mask); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer);
         PyObject *empty_path = PyList_New(0);
         return Py_BuildValue("(dN)", HUGE_VAL, empty_path);
     }
 
-    WeightList weights;
-    if (parse_counted_weights(weights_obj, &weights, terminals ? terminals->terminal_count : edge_count, terminals ? "terminal" : "edge", terminals != NULL) < 0) { release_terminal_mask(&terminal_mask); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); return NULL; }
     if (!graph->has_adjacency) { free_weights(&weights); release_terminal_mask(&terminal_mask); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); PyObject *empty_path = PyList_New(0); return Py_BuildValue("(dN)", HUGE_VAL, empty_path); }
 
     PassWeights pass_weights = {NULL, NULL};
@@ -149,7 +151,7 @@ static PyObject *shortest_path_lengths_from(const GraphContext *graph, PyObject 
     const TerminalList *terminals = graph->terminals;
     WeightList weights;
     if (parse_counted_weights(weights_obj, &weights, terminals ? terminals->terminal_count : graph->node_ids.edges.edge_count,
-                              terminals ? "terminal" : "edge", terminals != NULL) < 0) {
+                              terminals ? "terminal" : "edge", terminals ? WEIGHTS_TERMINAL : WEIGHTS_AT_LEAST_ZERO) < 0) {
         release_terminal_mask(&terminal_mask); release_mask(&node_mask_buffer); release_mask(&edge_mask_buffer); Py_DECREF(result); return NULL;
     }
     PassWeights pass_weights = {NULL, NULL};
