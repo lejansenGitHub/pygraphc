@@ -1,0 +1,7 @@
+function: weakly_connected_components
+graph: directed-two-sources-merge
+purpose: >-
+  Nodes joined by edges in any direction form one weakly connected component. 1 and 2 reach each other only against
+  the direction of 102, through 3.
+expected:
+  components: [[1, 2, 3, 4]]
