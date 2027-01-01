@@ -137,7 +137,8 @@ class Function:
     answers `adapter.py run`), and where more than one answer is right, the `check` that replaces equality.
 
     A check tests a property of the actual result against the confirmed one and searches nothing itself; where that
-    would need an algorithm, the case takes a graph with one right answer instead.
+    would need an algorithm, the case takes a graph with one right answer instead, and `ties` tells the person who
+    confirms a result so.
     """
 
     name: str
@@ -145,6 +146,7 @@ class Function:
     result: dict[str, str]
     forms: tuple[Form, ...]
     check: Callable[[Result, Result, Inputs], bool] | None = None
+    ties: str | None = None
 
 
 # --- connected_components ---
@@ -482,6 +484,7 @@ def _flow_result(flow: pygraphc.MinCostFlow | None, inputs: Inputs) -> Result:
 
 MIN_COST_FLOW = Function(
     name="min_cost_flow",
+    ties="Several flows can be cheapest. Keep the result only if this graph has one.",
     signature_of=pygraphc.min_cost_flow,
     result={"feasible": "value", "total_cost": "value", "flow": "values"},
     forms=(
@@ -521,6 +524,7 @@ def _planarity(embedding: pygraphc.PlanarEmbedding | None, inputs: Inputs) -> Re
 
 PLANAR_EMBEDDING = Function(
     name="planar_embedding",
+    ties="Several drawings can be right. Keep the faces only if this graph has one drawing, up to reflection.",
     signature_of=pygraphc.planar_embedding,
     result={"planar": "value", "faces": "groups"},
     forms=(
@@ -724,6 +728,7 @@ WEAKLY_CONNECTED_COMPONENTS = Function(
 
 TOPOLOGICAL_SORT = Function(
     name="topological_sort",
+    ties="Several orders can be right. Keep the result only if this graph has one.",
     signature_of=pygraphc.topological_sort,
     result={"order": "sequence"},
     forms=(
@@ -747,6 +752,7 @@ def _weights_or_none(inputs: Inputs) -> list[Any] | None:
 
 DAG_LONGEST_PATH = Function(
     name="dag_longest_path",
+    ties="Several paths can be longest. Keep the result only if this graph has one.",
     signature_of=pygraphc.dag_longest_path,
     result={"path": "sequence"},
     forms=(
@@ -778,6 +784,10 @@ DAG_LONGEST_PATH = Function(
 
 CYCLE_BASIS = Function(
     name="cycle_basis",
+    ties=(
+        "Several bases can be right, and a cycle is compared by its nodes only. Keep the result only if this graph has "
+        "one basis and no cycle of more than three nodes."
+    ),
     signature_of=pygraphc.cycle_basis,
     result={"cycles": "groups"},
     forms=(
