@@ -719,6 +719,60 @@ WEAKLY_CONNECTED_COMPONENTS = Function(
 )
 
 
+# --- topological_sort, dag_longest_path ---
+
+
+TOPOLOGICAL_SORT = Function(
+    name="topological_sort",
+    signature_of=pygraphc.topological_sort,
+    result={"order": "sequence"},
+    forms=(
+        Form("by_edge_index", lambda inputs: {"order": inputs.view_by_edge_index().topological_sort()}),
+        Form("by_branch_id", lambda inputs: {"order": inputs.view_by_branch_id().topological_sort()}),
+        Form("graph", lambda inputs: {"order": inputs.graph().topological_sort()}, takes_masks=False),
+        Form(
+            "module",
+            lambda inputs: {"order": pygraphc.topological_sort(inputs.node_ids, inputs.edges)},
+            takes_masks=False,
+            directed=True,
+        ),
+    ),
+)
+
+
+def _weights_or_none(inputs: Inputs) -> list[Any] | None:
+    """The weights in edge order, or None when the request gives none."""
+    return inputs.values_per_edge("weights") if "weights" in inputs.arguments else None
+
+
+DAG_LONGEST_PATH = Function(
+    name="dag_longest_path",
+    signature_of=pygraphc.dag_longest_path,
+    result={"path": "sequence"},
+    forms=(
+        Form(
+            "by_edge_index",
+            lambda inputs: {"path": inputs.view_by_edge_index().dag_longest_path(_weights_or_none(inputs))},
+        ),
+        Form(
+            "by_branch_id",
+            lambda inputs: {"path": inputs.view_by_branch_id().dag_longest_path(_weights_or_none(inputs))},
+        ),
+        Form(
+            "graph",
+            lambda inputs: {"path": inputs.graph().dag_longest_path(_weights_or_none(inputs))},
+            takes_masks=False,
+        ),
+        Form(
+            "module",
+            lambda inputs: {"path": pygraphc.dag_longest_path(inputs.node_ids, inputs.edges, _weights_or_none(inputs))},
+            takes_masks=False,
+            directed=True,
+        ),
+    ),
+)
+
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -737,5 +791,7 @@ FUNCTION_BY_NAME = {
         NODES_ON_SIMPLE_PATHS,
         STRONGLY_CONNECTED_COMPONENTS,
         WEAKLY_CONNECTED_COMPONENTS,
+        TOPOLOGICAL_SORT,
+        DAG_LONGEST_PATH,
     )
 }

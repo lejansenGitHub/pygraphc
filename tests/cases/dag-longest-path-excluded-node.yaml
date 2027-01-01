@@ -1,0 +1,8 @@
+function: dag_longest_path
+graph: directed-edge-and-detour
+purpose: >-
+  An excluded node is no part of a path. Without 2 the detour is gone, so 101 is the longest path.
+arguments:
+  excluded_nodes: [2]
+expected:
+  path: [1, 3]
