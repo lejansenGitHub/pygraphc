@@ -1,0 +1,10 @@
+function: all_edge_paths
+graph: triangle-and-pendant-edge
+purpose: >-
+  A path may pass a node twice but no edge. From 2 to 4 there is 104 alone, and 104 after a round of the triangle
+  either way.
+arguments:
+  source: 2
+  targets: [4]
+expected:
+  paths: [[104], [101, 103, 102, 104], [102, 103, 101, 104]]

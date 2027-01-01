@@ -1,0 +1,9 @@
+function: all_edge_paths
+graph: two-parallel-edges
+purpose: >-
+  Parallel edges are two paths. 101 and 102 both lead from 1 to 2.
+arguments:
+  source: 1
+  targets: [2]
+expected:
+  paths: [[101], [102]]

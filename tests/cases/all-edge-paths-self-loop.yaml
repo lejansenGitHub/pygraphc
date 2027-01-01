@@ -1,0 +1,9 @@
+function: all_edge_paths
+graph: edge-and-self-loop
+purpose: >-
+  A self-loop is walked once, as one edge of a path. From 2 to 1 there is 101 alone, and 101 after the loop 102.
+arguments:
+  source: 2
+  targets: [1]
+expected:
+  paths: [[101], [102, 101]]
