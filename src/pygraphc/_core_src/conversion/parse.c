@@ -410,6 +410,20 @@ int parse_mask(PyObject *mask_obj, Py_ssize_t expected_length,
     return 0;
 }
 
+int parse_source(NodeIdContext *node_ids, PyObject *source_obj) {
+    long source_node_id = PyLong_AsLong(source_obj);
+    if (source_node_id == -1 && PyErr_Occurred()) return -1;
+    int source = node_ids->node_count > 0 ? intmap_get(&node_ids->node_index_by_node_id, source_node_id) : -1;
+    if (source < 0) PyErr_SetString(PyExc_ValueError, "source not in node_ids");
+    return source;
+}
+
+int refuse_excluded_source(const uint8_t *node_mask, int source) {
+    if (!node_mask || !node_mask[source]) return 0;
+    PyErr_SetString(PyExc_ValueError, "source node is excluded by node mask");
+    return -1;
+}
+
 static int check_weight_count(WeightList *weights, Py_ssize_t expected_count, const char *counted) {
     if (weights->count == expected_count) return 0;
     PyErr_Format(PyExc_ValueError,

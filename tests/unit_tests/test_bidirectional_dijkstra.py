@@ -214,9 +214,10 @@ def test_single_node_graph() -> None:
 
 
 def test_empty_graph() -> None:
-    """Neither endpoint exists, so there is nothing to connect."""
+    """The source does not exist, which every path function refuses."""
     graph = Graph([], [])
-    assert graph.shortest_path([], 1, 2) == []
+    with pytest.raises(ValueError, match="^source not in node_ids$"):
+        graph.shortest_path([], 1, 2)
 
 
 def test_zero_weights_stay_on_the_free_path() -> None:

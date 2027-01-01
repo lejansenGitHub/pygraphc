@@ -27,14 +27,8 @@ PyObject *py_bfs_by_node_id(PyObject *self, PyObject *args) {
     if (node_id_parse(node_ids_obj, edges_obj, &context) < 0) return NULL;
     int node_count = context.node_count;
 
-    long source_node_id = PyLong_AsLong(source_obj);
-    if (source_node_id == -1 && PyErr_Occurred()) { node_id_context_free(&context); return NULL; }
-    int source = intmap_get(&context.node_index_by_node_id, source_node_id);
-    if (source < 0) {
-        node_id_context_free(&context);
-        PyErr_SetString(PyExc_ValueError, "source not in node_ids");
-        return NULL;
-    }
+    int source = parse_source(&context, source_obj);
+    if (source < 0) { node_id_context_free(&context); return NULL; }
 
     AdjacencyList adjacency;
     if (build_adjacency(node_count, &context.edges, NULL, &adjacency, 0) < 0) { node_id_context_free(&context); return NULL; }
@@ -59,21 +53,12 @@ PyObject *py_bfs_ctx(PyObject *self, PyObject *args) {
     if (!graph) return NULL;
     int node_count = graph->node_ids.node_count;
 
-    long source_node_id = PyLong_AsLong(source_obj);
-    if (source_node_id == -1 && PyErr_Occurred()) return NULL;
-    int source = intmap_get(&graph->node_ids.node_index_by_node_id, source_node_id);
-    if (source < 0) {
-        PyErr_SetString(PyExc_ValueError, "source not in node_ids");
-        return NULL;
-    }
+    int source = parse_source(&graph->node_ids, source_obj);
+    if (source < 0) return NULL;
 
     const uint8_t *node_mask; Py_buffer node_mask_buffer;
     if (parse_mask(node_mask_obj, node_count, &node_mask, &node_mask_buffer) < 0) return NULL;
-    if (node_mask && node_mask[source]) {
-        release_mask(&node_mask_buffer);
-        PyErr_SetString(PyExc_ValueError, "source node is excluded by node mask");
-        return NULL;
-    }
+    if (refuse_excluded_source(node_mask, source) < 0) { release_mask(&node_mask_buffer); return NULL; }
 
     if (!graph->has_adjacency) { release_mask(&node_mask_buffer); return PyList_New(0); }
 
@@ -172,13 +157,8 @@ PyObject *py_all_edge_paths_ctx(PyObject *self, PyObject *args) {
     int node_count = graph->node_ids.node_count;
     Py_ssize_t edge_count = graph->node_ids.edges.edge_count;
 
-    long source_node_id = PyLong_AsLong(source_obj);
-    if (source_node_id == -1 && PyErr_Occurred()) return NULL;
-    int source = node_count > 0 ? intmap_get(&graph->node_ids.node_index_by_node_id, source_node_id) : -1;
-    if (source < 0) {
-        PyErr_SetString(PyExc_ValueError, "source not in node_ids");
-        return NULL;
-    }
+    int source = parse_source(&graph->node_ids, source_obj);
+    if (source < 0) return NULL;
 
     PyObject *targets_fast = PySequence_Fast(targets_obj, "targets must be a sequence");
     if (!targets_fast) return NULL;
@@ -209,10 +189,7 @@ PyObject *py_all_edge_paths_ctx(PyObject *self, PyObject *args) {
     PyObject *result = NULL;
     EdgePathsOnce paths = {NULL, NULL};
     uint8_t *terminal_flags = NULL;
-    if (node_mask && node_mask[source]) {
-        PyErr_SetString(PyExc_ValueError, "source node is excluded by node mask");
-        goto done;
-    }
+    if (refuse_excluded_source(node_mask, source) < 0) goto done;
     result = PyList_New(0);
     if (!result || !graph->has_adjacency || edge_count == 0) goto done;
 

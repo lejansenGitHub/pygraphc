@@ -339,6 +339,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   weights keep their rule, every pass costs at least 0. An edge at infinity is
   still allowed and never passed. The checks run while a list is converted; a
   float64 buffer, which is otherwise handed to C unread, gets one pass.
+- Every path function raises `ValueError` on a source that is no node of the
+  graph ("source not in node_ids") or that a view excludes ("source node is
+  excluded by node mask"), as `bfs` and `all_edge_paths` did; with several sources,
+  on any such source. Callers get an error now where `shortest_path` answered
+  `[]`, the lengths `{}`, `eccentricity` `0.0` and `nodes_on_simple_paths` an
+  empty set, and where `multi_source_shortest_path_lengths` skipped the source. A
+  path from an excluded node to itself was `[node]`. `bfs` on a graph without
+  nodes crashed the interpreter. Unknown and excluded targets are unchanged.
 - Weighted algorithms (`shortest_path`, `shortest_path_lengths`,
   `multi_source_shortest_path_lengths`, `eccentricity`, `dag_longest_path`)
   now raise `ValueError` when the weights length differs from the edge count.

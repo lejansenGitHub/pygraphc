@@ -129,12 +129,12 @@ def test_sssp_excludes_masked_nodes(diamond):
 # ── Multi-source Dijkstra ──
 
 
-def test_msdijk_masked_source_ignored(diamond):
+def test_msdijk_masked_source_refused(diamond):
+    """An excluded source is refused even next to a kept one, as a single excluded source is."""
     g, weights = diamond
     view = g.without_nodes([0])
-    lengths = view.multi_source_shortest_path_lengths(weights, [0, 1])
-    assert 0 not in lengths
-    assert 1 in lengths
+    with pytest.raises(ValueError, match="^source node is excluded by node mask$"):
+        view.multi_source_shortest_path_lengths(weights, [0, 1])
 
 
 # ── Chaining: edge mask + node mask ──

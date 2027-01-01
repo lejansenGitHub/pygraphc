@@ -286,6 +286,11 @@ multi-terminal edges a terminal weight may be negative as long as every pass cos
 at least 0 ([Weights per terminal](#weights-per-terminal)); NaN raises there too.
 `dag_longest_path` and `min_cost_flow` take negative values.
 
+A source that is no node of the graph, or that a view excludes, raises `ValueError`
+in every path function (`bfs`, the four above, `all_edge_paths`,
+`nodes_on_simple_paths`); with several sources, any such source does. An unknown or
+excluded target gives no path.
+
 ### Graph class (parse once, run many algorithms)
 
 When running multiple algorithms on the same graph, use the `Graph` class to avoid re-parsing the input each time:
@@ -750,9 +755,9 @@ list(view2.connected_components_with_branch_ids())
 view = g.without_edges([0]).without_nodes([3])
 view.bfs(1)                        # [1, 2]
 
-# BFS/Dijkstra raise ValueError if source is excluded
+# Every path function raises ValueError if the source is excluded or unknown
 view = g.without_nodes([0])
-view.bfs(0)                        # ValueError: source node is excluded
+view.bfs(0)                        # ValueError: source node is excluded by node mask
 ```
 
 ### Node splitting (reroute edges to a new node)
