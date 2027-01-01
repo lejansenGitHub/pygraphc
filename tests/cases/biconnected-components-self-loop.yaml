@@ -1,0 +1,6 @@
+function: biconnected_components
+graph: edge-and-self-loop
+purpose: >-
+  A self-loop lies in no biconnected component. 102 leads from 2 back to 2, so only 101 with its ends is a component.
+expected:
+  components: [[1, 2, 101]]

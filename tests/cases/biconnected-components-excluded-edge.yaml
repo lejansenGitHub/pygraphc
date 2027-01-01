@@ -1,0 +1,9 @@
+function: biconnected_components
+graph: one-edge
+purpose: >-
+  An excluded edge lies in no biconnected component. With 101 excluded, 1 and 2 are lone nodes, and a lone node is no
+  component.
+arguments:
+  excluded_edges: [101]
+expected:
+  components: []

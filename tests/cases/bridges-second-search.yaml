@@ -1,0 +1,7 @@
+function: bridges
+graph: lone-node-and-edge
+purpose: >-
+  A bridge is found in every part of the graph, not only in the part of the first node. 1 has no edge, and 101 is the
+  only edge between 2 and 3.
+expected:
+  bridges: [101]

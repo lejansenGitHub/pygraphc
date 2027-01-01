@@ -1,0 +1,6 @@
+function: biconnected_components
+graph: two-parallel-edges
+purpose: >-
+  Two parallel edges form one biconnected component with their ends. 101 and 102 make a cycle from 1 to 2 and back.
+expected:
+  components: [[1, 2, 101, 102]]

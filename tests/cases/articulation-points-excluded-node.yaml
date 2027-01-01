@@ -1,0 +1,9 @@
+function: articulation_points
+graph: path-of-three
+purpose: >-
+  An excluded node is no articulation point, and its edges join nothing. Without 2, 1 and 3 are apart, and no node is
+  left whose removal separates others.
+arguments:
+  excluded_nodes: [2]
+expected:
+  articulation_points: []

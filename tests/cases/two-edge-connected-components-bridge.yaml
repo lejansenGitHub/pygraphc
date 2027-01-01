@@ -1,0 +1,6 @@
+function: two_edge_connected_components
+graph: one-edge
+purpose: >-
+  A bridge parts two-edge-connected components. Removing 101 separates 1 and 2, so each is a component of its own.
+expected:
+  components: [[1], [2]]

@@ -1,0 +1,7 @@
+function: biconnected_components
+graph: path-of-three
+purpose: >-
+  Biconnected components split at an articulation point, and both keep it. 101 and 102 are each a component of their
+  own, and 2 lies in both.
+expected:
+  components: [[1, 2, 101], [2, 3, 102]]

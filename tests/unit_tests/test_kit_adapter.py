@@ -98,8 +98,19 @@ def test_run_answers_with_the_result() -> None:
             {"function": "shortest_path", "arguments": {"source": 1, "target": 1, "weights": {}}, "graph": _triangle()},
             "weights has no value for the edges [101, 102, 103]",
         ),
+        (
+            {"function": "two_edge_connected_components", "arguments": {"excluded_nodes": [1]}},
+            "two_edge_connected_components takes no argument ['excluded_nodes']",
+        ),
     ],
-    ids=["unknown-function", "unknown-argument", "missing-argument", "repeated-id", "edges-without-a-value"],
+    ids=[
+        "unknown-function",
+        "unknown-argument",
+        "missing-argument",
+        "repeated-id",
+        "edges-without-a-value",
+        "mask-where-no-form-takes-one",
+    ],
 )
 def test_run_refuses_a_request_it_cannot_take(change: dict[str, Any], message: str) -> None:
     """A request the kit cannot take is answered with a `ValueError` that says why."""
