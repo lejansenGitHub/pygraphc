@@ -31,7 +31,7 @@ PURPOSE_WIDTH = 118
 
 
 def listing() -> dict[str, Any]:
-    """Every function with its inputs, result parts and check."""
+    """Every function with its inputs, result parts, check and the sentence on ties."""
     return {
         "functions": [
             {
@@ -39,6 +39,7 @@ def listing() -> dict[str, Any]:
                 "inputs": input_listing(function),
                 "result": function.result,
                 "check": function.check.__doc__ if function.check else None,
+                "ties": function.ties,
             }
             for function in FUNCTION_BY_NAME.values()
         ],
