@@ -314,6 +314,8 @@ def shortest_path(
     settled. Pass ``weights`` as a float64 buffer (a numpy ``float64`` array or
     ``array.array("d", ...)``) to hand it to C as is; a list of floats is
     converted element by element first, which costs more than the search.
+    Weights must be at least 0: a negative one or NaN raises ``ValueError``;
+    an edge at infinity is never passed.
     """
     _distance, path = _dijkstra_by_node_id(node_ids, edges, weights, source, target)
     return path
@@ -326,7 +328,7 @@ def shortest_path_lengths(
     source: NodeIdT,
     cutoff: float | None = None,
 ) -> dict[NodeIdT, float]:
-    """Return {node_id: distance} for all nodes reachable from source."""
+    """Return {node_id: distance} for all nodes reachable from source. Weights as in ``shortest_path``."""
     cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
     return _shortest_path_lengths_by_node_id(node_ids, edges, weights, source, cutoff_or_unbounded)
 
@@ -338,7 +340,7 @@ def multi_source_shortest_path_lengths(
     sources: Sequence[NodeIdT],
     cutoff: float | None = None,
 ) -> dict[NodeIdT, float]:
-    """Return {node_id: distance} from nearest source to each reachable node."""
+    """Return {node_id: distance} from nearest source to each reachable node. Weights as in ``shortest_path``."""
     cutoff_or_unbounded = cutoff if cutoff is not None else -1.0
     return _multi_source_dijkstra_by_node_id(node_ids, edges, weights, sources, cutoff_or_unbounded)
 
@@ -349,7 +351,7 @@ def eccentricity(
     weights: list[float],
     source: NodeIdT,
 ) -> float:
-    """Return the eccentricity of source (max shortest-path distance)."""
+    """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
     lengths = shortest_path_lengths(node_ids, edges, weights, source)
     if not lengths:
         return 0.0
@@ -1520,7 +1522,9 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         exit terminal's weight. Pass ``weights`` as a float64 buffer (a numpy
         ``float64`` array or ``array.array("d", ...)``) to hand it to C as is; a
         list of floats is converted element by element first, which costs more
-        than the search.
+        than the search. Weights must be at least 0, a terminal weight as long as
+        every pass costs at least 0: else, and on NaN, ``ValueError``. An edge at
+        infinity is never passed.
         """
         _distance, path = _dijkstra_ctx(self._graph_capsule, weights, source, target)
         return path
@@ -1546,7 +1550,7 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         return _multi_source_dijkstra_ctx(self._graph_capsule, weights, sources, cutoff_or_unbounded)
 
     def eccentricity(self, weights: list[float], source: NodeIdT) -> float:
-        """Return the eccentricity of source (max shortest-path distance)."""
+        """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
         lengths = self.shortest_path_lengths(weights, source)
         if not lengths:
             return 0.0
@@ -2277,7 +2281,9 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         exit terminal's weight. Pass ``weights`` as a float64 buffer (a numpy
         ``float64`` array or ``array.array("d", ...)``) to hand it to C as is; a
         list of floats is converted element by element first, which costs more
-        than the search.
+        than the search. Weights must be at least 0, a terminal weight as long as
+        every pass costs at least 0: else, and on NaN, ``ValueError``. An edge at
+        infinity is never passed.
         """
         _distance, path = _dijkstra_ctx(self._graph._graph_capsule, weights, source, target, *self._masks())
         return path
@@ -2307,7 +2313,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         )
 
     def eccentricity(self, weights: list[float], source: NodeIdT) -> float:
-        """Return the eccentricity of source (max shortest-path distance)."""
+        """Return the eccentricity of source (max shortest-path distance). Weights as in ``shortest_path``."""
         lengths = self.shortest_path_lengths(weights, source)
         if not lengths:
             return 0.0

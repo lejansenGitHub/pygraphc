@@ -157,7 +157,7 @@ PyObject *py_dag_longest_path_ctx(PyObject *self, PyObject *args) {
     int has_weights = weights_obj != Py_None;
     if (has_weights &&
         parse_counted_weights(weights_obj, &weights, terminals ? terminals->terminal_count : graph->node_ids.edges.edge_count,
-                              terminals ? "terminal" : "edge", 0) < 0)
+                              terminals ? "terminal" : "edge", WEIGHTS_ANY) < 0)
         return NULL;
     const uint8_t *edge_mask; Py_buffer edge_mask_buffer;
     if (parse_mask(edge_mask_obj, graph->node_ids.edges.edge_count, &edge_mask, &edge_mask_buffer) < 0) {

@@ -279,6 +279,13 @@ multi_source_shortest_path_lengths(node_ids, edges, weights, sources=[0, 3])
 eccentricity(node_ids, edges, weights, source=0)  # 6.0
 ```
 
+Weights must be at least 0, since Dijkstra settles each node for good: a negative
+weight or NaN raises `ValueError` naming the first such edge, whatever the source
+and target. An edge at infinity is allowed and never passed. On a graph with
+multi-terminal edges a terminal weight may be negative as long as every pass costs
+at least 0 ([Weights per terminal](#weights-per-terminal)); NaN raises there too.
+`dag_longest_path` and `min_cost_flow` take negative values.
+
 ### Graph class (parse once, run many algorithms)
 
 When running multiple algorithms on the same graph, use the `Graph` class to avoid re-parsing the input each time:
