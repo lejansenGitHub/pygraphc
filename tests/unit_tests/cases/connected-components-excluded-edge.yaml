@@ -1,0 +1,17 @@
+id: connected-components-excluded-edge
+title: An excluded edge joins nothing and is collected by no component
+category: unit_tests
+description: >-
+  Purpose: excluding an edge removes it from connectivity and from the collected edges. e1 is the only edge and it
+  is excluded, so a and b are two components and neither collects e1.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+arguments:
+  excluded_edges: {e1}
+expected:
+  components: [{a}, {b}]
