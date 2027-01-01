@@ -217,9 +217,18 @@ def _element(element: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def case_text(case: dict[str, Any]) -> str:
-    """A case file: function, graph by name, purpose as a folded paragraph, then one line per argument and part."""
+    """A case file: function, graph by name, purpose folded at spaces only, then one line per argument and part."""
     lines = [f"function: {case['function']}", f"graph: {case['graph']}", "purpose: >-"]
-    lines.extend(textwrap.wrap(case["purpose"], PURPOSE_WIDTH, initial_indent="  ", subsequent_indent="  "))
+    lines.extend(
+        textwrap.wrap(
+            case["purpose"],
+            PURPOSE_WIDTH,
+            initial_indent="  ",
+            subsequent_indent="  ",
+            break_on_hyphens=False,
+            break_long_words=False,
+        )
+    )
     for key in ("arguments", "expected"):
         if case.get(key):
             lines.append(f"{key}:")
