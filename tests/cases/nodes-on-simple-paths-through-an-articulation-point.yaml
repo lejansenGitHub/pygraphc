@@ -1,0 +1,10 @@
+function: nodes_on_simple_paths
+graph: triangle-and-pendant-edge
+purpose: >-
+  A detour counts also behind an articulation point. From 4 every path passes 2, and from there goes to 1 directly or
+  through 3.
+arguments:
+  source: 4
+  targets: [1]
+expected:
+  nodes: [1, 2, 3, 4]

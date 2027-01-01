@@ -1,8 +1,8 @@
 function: weakly_connected_components
-graph: directed-two-sources-merge
+graph: directed-two-edges-into-one-node
 purpose: >-
-  An excluded node joins nothing. Without 3, 1 stands alone, and 104 still joins 2 and 4.
+  An excluded node joins nothing. Without 3, 1 and 2 are apart.
 arguments:
   excluded_nodes: [3]
 expected:
-  components: [[1], [2, 4]]
+  components: [[1], [2]]

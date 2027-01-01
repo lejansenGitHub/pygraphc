@@ -1,5 +1,5 @@
 function: dag_longest_path
-graph: directed-cycle-of-three
+graph: directed-cycle-of-two
 purpose: >-
   A graph with a directed cycle has no longest path and is refused.
 expected:

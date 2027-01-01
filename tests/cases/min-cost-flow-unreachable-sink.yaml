@@ -1,0 +1,11 @@
+function: min_cost_flow
+graph: directed-one-edge
+purpose: >-
+  There is no flow when the sink cannot be reached, though the supplies sum to 0. One unit must get from 2 to 1, and
+  101 leads only from 1 to 2.
+arguments:
+  capacities: {101: 1}
+  costs: {101: 1}
+  supplies: {1: -1, 2: 1}
+expected:
+  feasible: false

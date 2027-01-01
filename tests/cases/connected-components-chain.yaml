@@ -1,0 +1,7 @@
+function: connected_components
+graph: path-of-three
+purpose: >-
+  Nodes joined through others share one component. 1 and 3 are not neighbours but both reach 2, so all three are one
+  component with both edges.
+expected:
+  components: [[1, 2, 3, 101, 102]]

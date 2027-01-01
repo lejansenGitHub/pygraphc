@@ -1,7 +1,6 @@
 function: planar_embedding
-graph: triangle-and-k3-3
+graph: k5-and-lone-node
 purpose: >-
-  A graph is planar only when all its connected components are. The triangle alone is planar, the K3,3 beside it is
-  not.
+  A graph is planar only when all its connected components are. The node 6 alone is planar, the K5 beside it is not.
 expected:
   planar: false

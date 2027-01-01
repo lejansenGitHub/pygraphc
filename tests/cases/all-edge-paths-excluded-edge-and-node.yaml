@@ -1,11 +1,11 @@
 function: all_edge_paths
-graph: star-with-one-longer-arm
+graph: edge-and-two-parallel-edges
 purpose: >-
-  Excluded edges and nodes carry no path. With 101 and node 4 excluded, of the targets 2, 3 and 4 only 3 is reached.
+  Excluded edges and nodes carry no path. With node 1 and 102 excluded, only 3 is reached from 2, over 103.
 arguments:
-  source: 1
-  targets: [2, 3, 4]
-  excluded_edges: [101]
-  excluded_nodes: [4]
+  source: 2
+  targets: [1, 3]
+  excluded_edges: [102]
+  excluded_nodes: [1]
 expected:
-  paths: [[102]]
+  paths: [[103]]

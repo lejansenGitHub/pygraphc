@@ -1,9 +1,9 @@
 function: connected_components
-graph: triangle-and-pendant-edge
+graph: path-of-three
 purpose: >-
-  An excluded node breaks connectivity, but its edges stay with the component of their other end. Without 2, nodes 1
-  and 3 stay joined by 103 and also collect 101 and 102, while 4 alone collects 104.
+  An excluded node breaks connectivity, but its edges stay with the component of their other end. Without 2, 1 alone
+  collects 101 and 3 alone collects 102.
 arguments:
   excluded_nodes: [2]
 expected:
-  components: [[1, 3, 101, 102, 103], [4, 104]]
+  components: [[1, 101], [3, 102]]

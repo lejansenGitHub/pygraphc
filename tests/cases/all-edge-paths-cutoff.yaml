@@ -1,11 +1,10 @@
 function: all_edge_paths
-graph: triangle
+graph: path-of-three
 purpose: >-
-  A path has at most as many edges as the cutoff. From 1 to 3 with cutoff 1, only 103 is short enough; 101 and 102 are
-  two edges.
+  A path has at most as many edges as the cutoff. From 1 with cutoff 1, 101 reaches 2, but 3 is two edges away.
 arguments:
   source: 1
-  targets: [3]
+  targets: [2, 3]
   cutoff: 1
 expected:
-  paths: [[103]]
+  paths: [[101]]

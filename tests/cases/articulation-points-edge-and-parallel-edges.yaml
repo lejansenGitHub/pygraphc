@@ -1,0 +1,7 @@
+function: articulation_points
+graph: edge-and-two-parallel-edges
+purpose: >-
+  A node whose removal separates others is an articulation point, whether they hang on one edge or on two. Without 2,
+  1 and 3 are apart.
+expected:
+  articulation_points: [2]

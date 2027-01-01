@@ -1,0 +1,10 @@
+function: all_edge_paths
+graph: edge-and-two-parallel-edges
+purpose: >-
+  A path may pass a node twice but no edge. From 2 to 1 there is 101 alone, and 101 after going to 3 and back over 102
+  and 103, either way round.
+arguments:
+  source: 2
+  targets: [1]
+expected:
+  paths: [[101], [102, 103, 101], [103, 102, 101]]

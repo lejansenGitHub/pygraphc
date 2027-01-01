@@ -1,10 +1,10 @@
 function: nodes_on_simple_paths
-graph: triangle-and-two-pendant-edges
+graph: triangle-and-pendant-edge
 purpose: >-
   The nodes on simple paths are those some path from the source to a target passes without repeating a node. From 1 to
-  4, 2 lies on the detour around the triangle, and 5 on none.
+  3, 2 lies on the detour around the triangle, and 4 on none.
 arguments:
   source: 1
-  targets: [4]
+  targets: [3]
 expected:
-  nodes: [1, 2, 3, 4]
+  nodes: [1, 2, 3]

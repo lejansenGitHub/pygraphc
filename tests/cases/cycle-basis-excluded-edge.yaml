@@ -1,7 +1,7 @@
 function: cycle_basis
-graph: triangle
+graph: two-parallel-edges
 purpose: >-
-  An excluded edge closes no cycle. Without 101 the triangle is a path, and there is no cycle.
+  An excluded edge closes no cycle. Without 101 only 102 is left between 1 and 2, and there is no cycle.
 arguments:
   excluded_edges: [101]
 expected:

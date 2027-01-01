@@ -1,0 +1,6 @@
+function: cycle_basis
+graph: triangle
+purpose: >-
+  A cycle of the basis is given by its nodes. The triangle is one cycle through 1, 2 and 3.
+expected:
+  cycles: [[1, 2, 3]]
