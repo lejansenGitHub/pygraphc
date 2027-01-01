@@ -1,0 +1,12 @@
+function: shortest_path
+graph: one-edge
+purpose: >-
+  An excluded source is refused. 1 is excluded from the view, so a path from it raises a ValueError instead of
+  starting there.
+arguments:
+  source: 1
+  target: 2
+  weights: {101: 1}
+  excluded_nodes: [1]
+expected:
+  error: ValueError
