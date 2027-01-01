@@ -1,0 +1,6 @@
+function: planar_embedding
+graph: k3-3
+purpose: >-
+  K3,3 is not planar, though its nine edges are fewer than the twelve that six nodes allow in a planar graph.
+expected:
+  planar: false

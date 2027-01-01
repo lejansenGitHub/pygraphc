@@ -1,0 +1,8 @@
+function: planar_embedding
+graph: triangle-and-pendant-edge
+purpose: >-
+  An edge on no cycle lies twice on the face around it, once along each side. The triangle encloses one face, and the
+  outer face passes 104 on both sides.
+expected:
+  planar: true
+  faces: [[101, 102, 103], [101, 102, 103, 104, 104]]

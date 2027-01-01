@@ -1,0 +1,8 @@
+function: planar_embedding
+graph: cube
+purpose: >-
+  The cube is planar with six faces of four edges, the outer square among them. Up to reflection it has only this one
+  drawing without crossings.
+expected:
+  planar: true
+  faces: [[101, 102, 103, 104], [105, 106, 107, 108], [101, 110, 105, 109], [102, 111, 106, 110], [103, 112, 107, 111], [104, 109, 108, 112]]
