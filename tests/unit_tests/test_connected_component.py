@@ -122,17 +122,16 @@ def test_connected_component_agrees_with_connected_components_on_random_multigra
 
 
 def test_connected_component_skips_hits_that_straddle_two_neighbouring_labels():
-    """A label whose four bytes also occur across two neighbours must not add a member.
+    """A label whose four bytes also occur across two neighbours must not add a member, nor hide the next one.
 
-    Node 256 is the smallest index of its component, so its label is 256 —
-    bytes ``00 01 00 00`` on a little-endian machine — sitting next to nodes
-    labelled 0, which puts four zero bytes at offsets that are not multiples
-    of four. The scan resumes at the next four-byte boundary, which skips
-    exactly those offsets and no member.
+    Node 255 is labelled 255 (``ff 00 00 00`` on a little-endian machine) and node 256, joined to node 0, is labelled
+    0, so four zero bytes sit at an offset that is not a multiple of four. 257 nodes is the least to get there: a
+    label straddles into zero bytes only after a label whose low byte is zero and the others not, and the first such
+    index is 256. The scan must skip the straddling hit and still find node 256 right after it. A drawing of 257 nodes
+    shows nothing, so this stays code.
     """
     # --- Input ---
-    zero_component = {0, *range(300, 340)}
-    graph = Graph(list(range(600)), [(0, index) for index in range(300, 340)] + [(256, 500)])
+    graph = Graph(list(range(257)), [(0, 256)])
 
     # --- Execute ---
     labels = graph.component_labels().cast("B").tobytes()
@@ -143,9 +142,8 @@ def test_connected_component_skips_hits_that_straddle_two_neighbouring_labels():
 
     # --- Assert ---
     assert straddling_hits > 0
-    assert graph.connected_component(0) == zero_component
-    assert graph.connected_component(320) == zero_component
-    assert graph.connected_component(256) == {256, 500}
+    assert graph.connected_component(0) == {0, 256}
+    assert graph.connected_component(256) == {0, 256}
 
 
 def test_connected_component_is_right_for_a_large_a_small_and_a_singleton_member():
