@@ -1,0 +1,27 @@
+id: articulation-points-excluded-triangle-edge
+title: Excluding a triangle edge makes b an articulation point
+category: unit_tests
+description: >-
+  Purpose: an excluded edge is no way round past a node. Without e3, b is the only way from a to the rest; c and d
+  stay articulation points.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 0, y: 2}
+    - {id: c, x: 1.5, y: 1}
+    - {id: d, x: 3, y: 1}
+    - {id: e, x: 4.5, y: 2}
+    - {id: f, x: 4.5, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: c, to: d}
+    - {id: e5, from: d, to: e}
+    - {id: e6, from: e, to: f}
+    - {id: e7, from: f, to: d}
+arguments:
+  excluded_edges: {e3}
+expected:
+  articulation_points: {b, c, d}

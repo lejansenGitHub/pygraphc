@@ -1,0 +1,22 @@
+id: bridges-excluded-parallel-edge
+title: Excluding one of two parallel edges makes the other a bridge
+category: unit_tests
+description: >-
+  Purpose: an edge is excluded by itself, not by the pair of nodes it joins. Without e2, e3 is the only edge between
+  b and c and becomes a bridge; e2 is not reported.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+arguments:
+  excluded_edges: {e2}
+expected:
+  bridges: {e1, e3, e4}

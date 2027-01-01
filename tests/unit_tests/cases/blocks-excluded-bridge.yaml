@@ -1,0 +1,22 @@
+id: blocks-excluded-bridge
+title: Without the bridge its block is gone
+category: unit_tests
+description: >-
+  Purpose: an excluded edge is no block. Without e1, a is alone and in no block; the two other blocks are found by a
+  second search, from b, and e1 gets no label.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+arguments:
+  excluded_edges: {e1}
+expected:
+  blocks: [{b, c, e2, e3}, {c, d, e4}]

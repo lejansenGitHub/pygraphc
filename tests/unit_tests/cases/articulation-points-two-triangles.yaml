@@ -1,0 +1,26 @@
+id: articulation-points-two-triangles
+title: Both ends of the bridge are articulation points
+category: unit_tests
+description: >-
+  Purpose: a node is an articulation point exactly when its removal separates other nodes, whether the part behind it
+  is a leaf or a cycle. The search starts at a. Behind c lies d's triangle, which reaches back no higher than d;
+  behind d lies a triangle that reaches back to d itself. a, b, e and f each have a way round.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 0, y: 2}
+    - {id: c, x: 1.5, y: 1}
+    - {id: d, x: 3, y: 1}
+    - {id: e, x: 4.5, y: 2}
+    - {id: f, x: 4.5, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: c, to: d}
+    - {id: e5, from: d, to: e}
+    - {id: e6, from: e, to: f}
+    - {id: e7, from: f, to: d}
+expected:
+  articulation_points: {c, d}

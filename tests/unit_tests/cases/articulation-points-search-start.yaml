@@ -1,0 +1,17 @@
+id: articulation-points-search-start
+title: The node the search starts at is an articulation point
+category: unit_tests
+description: >-
+  Purpose: the node the search starts at is an articulation point when the search leaves it twice. a is listed first,
+  so the search starts there, and b and c meet only through a.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 1, y: 0}
+    - {id: b, x: 0, y: 0}
+    - {id: c, x: 2, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: a, to: c}
+expected:
+  articulation_points: {a}

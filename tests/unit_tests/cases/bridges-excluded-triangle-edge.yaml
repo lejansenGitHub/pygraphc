@@ -1,0 +1,27 @@
+id: bridges-excluded-triangle-edge
+title: Excluding a triangle edge makes the other two bridges
+category: unit_tests
+description: >-
+  Purpose: an excluded edge is no way round. Without e3, e1 and e2 are the only way to a and b; e4 stays a bridge and
+  the other triangle is untouched.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 0, y: 2}
+    - {id: c, x: 1.5, y: 1}
+    - {id: d, x: 3, y: 1}
+    - {id: e, x: 4.5, y: 2}
+    - {id: f, x: 4.5, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: c, to: d}
+    - {id: e5, from: d, to: e}
+    - {id: e6, from: e, to: f}
+    - {id: e7, from: f, to: d}
+arguments:
+  excluded_edges: {e3}
+expected:
+  bridges: {e1, e2, e4}

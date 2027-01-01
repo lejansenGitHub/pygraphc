@@ -1,0 +1,22 @@
+id: bridges-excluded-bridge
+title: An excluded bridge is no bridge
+category: unit_tests
+description: >-
+  Purpose: an excluded edge is not reported, and bridges are found in every part of the view. Without e1, a is alone
+  and the search from it ends at once; a second search from b finds e4, the only way to d.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+arguments:
+  excluded_edges: {e1}
+expected:
+  bridges: {e4}

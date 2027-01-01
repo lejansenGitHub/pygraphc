@@ -69,19 +69,6 @@ def test_cc_parallel_edges(simple_multigraph):
     assert comps == [{1, 2, 3, 4}]
 
 
-# ── Bridges: parallel edges prevent bridge ──
-
-
-def test_bridges_parallel_not_bridge(simple_multigraph):
-    """Edge between 2-3 is NOT a bridge because there are parallel edges."""
-    bridge_list = simple_multigraph.bridges()
-    bridge_set = {(min(u, v), max(u, v)) for u, v in bridge_list}
-    # 1-2 and 3-4 are bridges, but 2-3 is not (parallel edges)
-    assert (2, 3) not in bridge_set
-    assert (1, 2) in bridge_set
-    assert (3, 4) in bridge_set
-
-
 # ── BFS visits each node once ──
 
 
@@ -126,15 +113,3 @@ def test_mask_both_parallel_disconnects(simple_multigraph):
     view = simple_multigraph.without_edges([1, 2])
     comps = sorted(view.connected_components(), key=min)
     assert comps == [{1, 2}, {3, 4}]
-
-
-# ── Articulation points ──
-
-
-def test_ap_with_parallel(simple_multigraph):
-    aps = simple_multigraph.articulation_points()
-    # Node 2 connects {1} to {3,4} via bridge 1-2, so AP
-    # Node 3 connects {1,2} to {4} via bridge 3-4, so AP
-    # But 2-3 are parallel so removing either doesn't disconnect
-    assert 2 in aps
-    assert 3 in aps

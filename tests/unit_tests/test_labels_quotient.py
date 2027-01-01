@@ -307,55 +307,6 @@ def test_degrees_of_the_empty_graph_and_of_isolated_nodes():
 # ── bcc_edge_labels ──
 
 
-def test_bcc_edge_labels_make_bridges_singleton_components():
-    """A bridge lies in no cycle, so it forms its own biconnected component and
-    the two triangles it joins keep their own ids."""
-    # --- Input ---
-    #  triangle 0-1-2, bridge 2-3, triangle 3-4-5
-    graph = Graph([0, 1, 2, 3, 4, 5], [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3)])
-
-    # --- Execute ---
-    labels = graph.bcc_edge_labels().tolist()
-
-    # --- Assert ---
-    assert len(labels) == 7
-    assert labels[0] == labels[1] == labels[2]
-    assert labels[4] == labels[5] == labels[6]
-    assert len({labels[0], labels[3], labels[4]}) == 3
-
-
-def test_bcc_edge_labels_put_parallel_edges_in_one_component_and_self_loops_in_none():
-    """Two parallel edges form a cycle, so neither is a bridge; a self-loop lies
-    in no two-vertex cycle and gets -1."""
-    # --- Input ---
-    graph = Graph([0, 1, 2], [(0, 1), (1, 0), (1, 2), (2, 2)])
-
-    # --- Execute ---
-    labels = graph.bcc_edge_labels().tolist()
-
-    # --- Assert ---
-    assert labels[0] == labels[1]
-    assert labels[2] not in {labels[0], -1}
-    assert labels[3] == -1
-
-
-def test_bcc_edge_labels_mark_excluded_edges_and_edges_at_excluded_nodes_with_minus_one():
-    """Masked material takes part in no component; removing one triangle edge
-    also turns the other two into bridges."""
-    # --- Input ---
-    graph = Graph([0, 1, 2, 3], [(0, 1), (1, 2), (2, 0), (2, 3)])
-
-    # --- Execute ---
-    edge_labels = graph.without_edges([2]).bcc_edge_labels().tolist()
-    node_labels = graph.without_nodes([3]).bcc_edge_labels().tolist()
-
-    # --- Assert ---
-    assert edge_labels[2] == -1
-    assert len({edge_labels[0], edge_labels[1], edge_labels[3]}) == 3
-    assert node_labels[3] == -1
-    assert node_labels[0] == node_labels[1] == node_labels[2] != -1
-
-
 def test_bcc_edge_labels_of_the_empty_graph_and_without_edges():
     """No edges means nothing to label, and a directed graph has no biconnected components."""
     # --- Input ---

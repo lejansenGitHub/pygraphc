@@ -1,0 +1,20 @@
+id: articulation-points-parallel-edges
+title: The ends of parallel edges stay articulation points
+category: unit_tests
+description: >-
+  Purpose: parallel edges give no way round past their ends. b is the only way to a and c the only way to d, although
+  b and c are joined twice.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+expected:
+  articulation_points: {b, c}

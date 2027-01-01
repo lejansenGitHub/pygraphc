@@ -67,44 +67,6 @@ def test_cc_no_mask_single_component(bridge_graph):
     assert len(comps) == 1
 
 
-# ── Bridges with mask ──
-
-
-def test_bridges_mask_edge_removed(bridge_graph):
-    """Remove edge (0,1) idx=0. Now edge (1,2) becomes a bridge too."""
-    view = bridge_graph.without_edges([0])
-    bridge_list = view.bridges()
-    normed = {(min(u, v), max(u, v)) for u, v in bridge_list}
-    assert (1, 2) in normed
-    assert (2, 3) in normed
-
-
-def test_bridges_mask_bridge_itself(bridge_graph):
-    """Remove the bridge itself — remaining triangles have no bridges."""
-    view = bridge_graph.without_edges([3])
-    assert view.bridges() == []
-
-
-# ── Articulation points with mask ──
-
-
-def test_ap_mask(bridge_graph):
-    """Remove bridge (2,3). No articulation points in either triangle."""
-    view = bridge_graph.without_edges([3])
-    assert view.articulation_points() == set()
-
-
-# ── BCC with mask ──
-
-
-def test_bcc_mask(bridge_graph):
-    """Remove bridge, each triangle is its own biconnected component."""
-    view = bridge_graph.without_edges([3])
-    blocks = [frozenset(b) for b in view.biconnected_components()]
-    assert frozenset({0, 1, 2}) in blocks
-    assert frozenset({3, 4, 5}) in blocks
-
-
 # ── BFS with mask ──
 
 
@@ -331,16 +293,6 @@ def test_mask_one_of_parallel_edges():
     assert comps2 == [{0}, {1}]
 
 
-def test_mask_parallel_edges_bridges():
-    """Parallel edges: neither is a bridge. Mask one: the other becomes a bridge."""
-    g = Graph([0, 1], [(0, 1), (0, 1)])
-    assert g.bridges() == []  # parallel edges = no bridge
-    view = g.without_edges([0])
-    bridge_list = view.bridges()
-    normed = {(min(u, v), max(u, v)) for u, v in bridge_list}
-    assert normed == {(0, 1)}
-
-
 # ── Edge-case: mask creates isolated node ──
 
 
@@ -390,46 +342,6 @@ def test_mask_on_disconnected_graph():
     view = g.without_edges([0])  # remove edge in first component
     comps = sorted(view.connected_components(), key=min)
     assert comps == [{0}, {1}, {2, 3}]
-
-
-# ── Edge-case: articulation points appear/disappear with mask ──
-
-
-def test_ap_appears_with_mask():
-    """Removing an edge can create a new articulation point.
-
-    Graph: 0-1-2-3 with extra edge 0-2.
-    Edges: 0:(0,1), 1:(1,2), 2:(2,3), 3:(0,2)
-    Unmasked: node 2 is AP (removing it disconnects 3). Node 0 is not AP
-    because 0-1-2 and 0-2 form a cycle.
-    Mask edge (0,2) idx=3: now 0-1-2-3 is a chain, nodes 1 and 2 are APs.
-    """
-    g = Graph([0, 1, 2, 3], [(0, 1), (1, 2), (2, 3), (0, 2)])
-    ap_base = g.articulation_points()
-    assert 2 in ap_base
-
-    view = g.without_edges([3])  # remove shortcut (0,2)
-    ap_masked = view.articulation_points()
-    assert ap_masked == {1, 2}
-
-
-# ── Edge-case: biconnected components change with mask ──
-
-
-def test_bcc_mask_breaks_biconnectivity():
-    """Cycle 0-1-2-3-0 is one biconnected component.
-    Mask one edge: it splits into a chain (no biconnected component of size > 2
-    unless there are cycles).
-    """
-    g = Graph([0, 1, 2, 3], [(0, 1), (1, 2), (2, 3), (3, 0)])
-    blocks = list(g.biconnected_components())
-    assert len(blocks) == 1
-    assert blocks[0] == {0, 1, 2, 3}
-
-    view = g.without_edges([3])  # remove edge (3,0)
-    blocks_masked = list(view.biconnected_components())
-    # Chain 0-1-2-3: each edge is its own biconnected component
-    assert len(blocks_masked) == 3
 
 
 # ── Edge-case: weighted algorithms with mask forcing longer paths ──

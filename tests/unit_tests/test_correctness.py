@@ -245,149 +245,18 @@ def test_noncontiguous_with_branches_isolated() -> None:
         assert br == set()
 
 
-# ── Bridges ──
+# ── Bridges, articulation points, blocks and two-edge-connected components ──
 
 
-@pytest.mark.parametrize(
-    ("node_ids", "edges", "expected"),
-    [
-        pytest.param([], [], [], id="empty"),
-        pytest.param([0, 1], [], [], id="no_edges"),
-        pytest.param(
-            [0, 1],
-            [(0, 1)],
-            [(0, 1)],
-            id="single_edge_bridge",
-        ),
-        pytest.param(
-            [0, 1, 2],
-            [(0, 1), (1, 2), (2, 0)],
-            [],
-            id="triangle_no_bridges",
-        ),
-        pytest.param(
-            [0, 1, 2, 3],
-            [(0, 1), (1, 2), (2, 0), (2, 3)],
-            [(2, 3)],
-            id="triangle_with_pendant_bridge",
-        ),
-        pytest.param(
-            [0, 1, 2, 3, 4],
-            [(0, 1), (1, 2), (2, 3), (3, 4)],
-            [(0, 1), (1, 2), (2, 3), (3, 4)],
-            id="path_all_bridges",
-        ),
-        pytest.param(
-            [0, 1, 2, 3],
-            [(0, 1), (0, 1), (2, 3)],
-            [(2, 3)],
-            id="parallel_edges_not_bridge",
-        ),
-    ],
-)
-def test_bridges(
-    node_ids: list[int],
-    edges: list[tuple[int, int]],
-    expected: list[tuple[int, int]],
-) -> None:
-    result = bridges(node_ids, edges)
-    expected_set = {(min(u, v), max(u, v)) for u, v in expected}
-    result_set = {(min(u, v), max(u, v)) for u, v in result}
-    assert result_set == expected_set
+def test_two_edge_connectivity_of_the_empty_graph() -> None:
+    """Bridges, articulation points, blocks and two-edge-connected components of no nodes are empty.
 
-
-# ── Articulation Points ──
-
-
-@pytest.mark.parametrize(
-    ("node_ids", "edges", "expected"),
-    [
-        pytest.param([], [], set(), id="empty"),
-        pytest.param([0, 1], [(0, 1)], set(), id="single_edge_no_ap"),
-        pytest.param(
-            [0, 1, 2],
-            [(0, 1), (1, 2)],
-            {1},
-            id="path_middle_is_ap",
-        ),
-        pytest.param(
-            [0, 1, 2],
-            [(0, 1), (1, 2), (2, 0)],
-            set(),
-            id="triangle_no_ap",
-        ),
-        pytest.param(
-            [0, 1, 2, 3],
-            [(0, 1), (1, 2), (2, 0), (2, 3)],
-            {2},
-            id="triangle_with_pendant",
-        ),
-        pytest.param(
-            [0, 1, 2, 3, 4],
-            [(0, 1), (1, 2), (2, 3), (3, 4)],
-            {1, 2, 3},
-            id="path_interior_are_aps",
-        ),
-        pytest.param(
-            [0, 1, 2, 3, 4],
-            [(0, 1), (0, 2), (0, 3), (0, 4)],
-            {0},
-            id="star_center_is_ap",
-        ),
-    ],
-)
-def test_articulation_points(
-    node_ids: list[int],
-    edges: list[tuple[int, int]],
-    expected: set[int],
-) -> None:
-    result = articulation_points(node_ids, edges)
-    assert result == expected
-
-
-# ── Biconnected Components ──
-
-
-@pytest.mark.parametrize(
-    ("node_ids", "edges", "expected"),
-    [
-        pytest.param([], [], [], id="empty"),
-        pytest.param([0, 1, 2], [], [], id="isolated_nodes"),
-        pytest.param(
-            [0, 1],
-            [(0, 1)],
-            [{0, 1}],
-            id="single_edge",
-        ),
-        pytest.param(
-            [0, 1, 2],
-            [(0, 1), (1, 2), (2, 0)],
-            [{0, 1, 2}],
-            id="triangle",
-        ),
-        pytest.param(
-            [0, 1, 2, 3],
-            [(0, 1), (1, 2), (2, 0), (2, 3)],
-            [{0, 1, 2}, {2, 3}],
-            id="triangle_with_pendant",
-        ),
-        pytest.param(
-            [0, 1, 2, 3, 4],
-            [(0, 1), (1, 2), (2, 3), (3, 4)],
-            [{0, 1}, {1, 2}, {2, 3}, {3, 4}],
-            id="path_each_edge_is_bcc",
-        ),
-    ],
-)
-def test_biconnected_components(
-    node_ids: list[int],
-    edges: list[tuple[int, int]],
-    expected: list[set[int]],
-) -> None:
-    result = list(biconnected_components(node_ids, edges))
-    assert len(result) == len(expected)
-    for comp in expected:
-        assert comp in result
+    The other examples are the drawn cases of `test_two_edge_connectivity_examples.py`; no nodes draw nothing.
+    """
+    assert bridges([], []) == []
+    assert articulation_points([], []) == set()
+    assert list(biconnected_components([], [])) == []
+    assert list(two_edge_connected_components([], [])) == []
 
 
 # ── BFS ──
@@ -571,44 +440,6 @@ def test_eccentricity_path() -> None:
 def test_eccentricity_single_node() -> None:
     node_ids = [0]
     assert eccentricity(node_ids, [], [], 0) == pytest.approx(0.0)
-
-
-# ── Two-Edge-Connected Components ──
-
-
-@pytest.mark.parametrize(
-    ("node_ids", "edges", "expected"),
-    [
-        pytest.param([], [], [], id="empty"),
-        pytest.param(
-            [0, 1, 2],
-            [(0, 1), (1, 2), (2, 0)],
-            [{0, 1, 2}],
-            id="triangle",
-        ),
-        pytest.param(
-            [0, 1, 2, 3],
-            [(0, 1), (1, 2), (2, 0), (2, 3)],
-            [{0, 1, 2}, {3}],
-            id="triangle_with_pendant",
-        ),
-        pytest.param(
-            [0, 1, 2, 3, 4],
-            [(0, 1), (1, 2), (2, 3), (3, 4)],
-            [{0}, {1}, {2}, {3}, {4}],
-            id="path_all_singletons",
-        ),
-    ],
-)
-def test_two_edge_connected_components(
-    node_ids: list[int],
-    edges: list[tuple[int, int]],
-    expected: list[set[int]],
-) -> None:
-    result = list(two_edge_connected_components(node_ids, edges))
-    assert len(result) == len(expected)
-    for comp in expected:
-        assert comp in result
 
 
 # ── Nodes on Simple Paths ──
