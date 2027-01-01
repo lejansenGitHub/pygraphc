@@ -71,13 +71,19 @@ class Inputs:
     def view_by_branch_id(self) -> GraphView[int, int]:
         return self.graph().without_branches(self.excluded_edges).without_nodes(self.excluded_nodes)
 
-    def values_per_edge(self, name: str) -> list[float]:
-        """The values of the argument `name` in edge order; refuses edges without a value by their ids."""
+    def values_per_edge(self, name: str) -> list[Any]:
+        return self._values_in_order(name, self.edge_ids, "edges")
+
+    def values_per_node(self, name: str) -> list[Any]:
+        return self._values_in_order(name, self.node_ids, "nodes")
+
+    def _values_in_order(self, name: str, ids: list[int], elements: str) -> list[Any]:
+        """The values of the argument `name` in the order of `ids`; refuses ids without a value."""
         values = self.arguments[name]
-        without_value = [edge_id for edge_id in self.edge_ids if edge_id not in values]
+        without_value = [element_id for element_id in ids if element_id not in values]
         if without_value:
-            raise ValueError(f"{name} has no value for the edges {without_value}")
-        return [values[edge_id] for edge_id in self.edge_ids]
+            raise ValueError(f"{name} has no value for the {elements} {without_value}")
+        return [values[element_id] for element_id in ids]
 
     def kept_edges(self) -> list[tuple[int, list[int]]]:
         """The edge id and kept ends of every edge that is not excluded, in edge order."""
@@ -431,6 +437,51 @@ TWO_EDGE_CONNECTED_COMPONENTS = Function(
 )
 
 
+# --- min_cost_flow ---
+
+
+def _cheapest_flow(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    flow = graph.min_cost_flow(
+        inputs.values_per_edge("capacities"), inputs.values_per_edge("costs"), inputs.values_per_node("supplies")
+    )
+    return _flow_result(flow, inputs)
+
+
+def _cheapest_flow_by_module(inputs: Inputs) -> Result:
+    flow = pygraphc.min_cost_flow(
+        inputs.node_ids,
+        inputs.edges,
+        inputs.values_per_edge("capacities"),
+        inputs.values_per_edge("costs"),
+        inputs.values_per_node("supplies"),
+    )
+    return _flow_result(flow, inputs)
+
+
+def _flow_result(flow: pygraphc.MinCostFlow | None, inputs: Inputs) -> Result:
+    """Whether a flow meets every supply, and if so its total cost and the units on each edge."""
+    if flow is None:
+        return {"feasible": False}
+    return {
+        "feasible": True,
+        "total_cost": flow.total_cost,
+        "flow": dict(zip(inputs.edge_ids, flow.edge_flows.tolist(), strict=True)),
+    }
+
+
+MIN_COST_FLOW = Function(
+    name="min_cost_flow",
+    signature_of=pygraphc.min_cost_flow,
+    result={"feasible": "value", "total_cost": "value", "flow": "values"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _cheapest_flow(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _cheapest_flow(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _cheapest_flow(inputs.graph(), inputs), takes_masks=False),
+        Form("module", _cheapest_flow_by_module, takes_masks=False),
+    ),
+)
+
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -440,5 +491,6 @@ FUNCTION_BY_NAME = {
         ARTICULATION_POINTS,
         BICONNECTED_COMPONENTS,
         TWO_EDGE_CONNECTED_COMPONENTS,
+        MIN_COST_FLOW,
     )
 }

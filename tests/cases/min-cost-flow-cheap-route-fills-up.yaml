@@ -1,0 +1,13 @@
+function: min_cost_flow
+graph: directed-two-routes
+purpose: >-
+  The cheapest way is filled first and the rest takes the next one. Of five units from 1 to 4, three go through 2 at 2
+  per unit, as many as it holds, and two through 3 at 4 per unit.
+arguments:
+  capacities: {101: 3, 102: 3, 103: 5, 104: 5}
+  costs: {101: 1, 102: 1, 103: 2, 104: 2}
+  supplies: {1: 5, 2: 0, 3: 0, 4: -5}
+expected:
+  feasible: true
+  total_cost: 14
+  flow: {101: 3, 102: 3, 103: 2, 104: 2}

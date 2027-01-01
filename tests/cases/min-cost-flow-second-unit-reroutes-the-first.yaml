@@ -1,0 +1,13 @@
+function: min_cost_flow
+graph: directed-two-routes-and-cross-edge
+purpose: >-
+  The cheapest flow of two units is not the cheapest way of one unit taken twice. One unit alone would go 1, 2, 3, 4
+  for 3, but two units need both edges at 1 and both at 4, so 103 stays empty.
+arguments:
+  capacities: {101: 1, 102: 1, 103: 1, 104: 1, 105: 1}
+  costs: {101: 1, 102: 3, 103: 1, 104: 4, 105: 1}
+  supplies: {1: 2, 2: 0, 3: 0, 4: -2}
+expected:
+  feasible: true
+  total_cost: 9
+  flow: {101: 1, 102: 1, 103: 0, 104: 1, 105: 1}
