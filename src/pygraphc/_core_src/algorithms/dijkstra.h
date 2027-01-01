@@ -8,8 +8,9 @@
 /*
  * Distances from the given source indices (negative, masked or repeated sources
  * skipped) into *distance_out, one per search state with the nodes first;
- * HUGE_VAL when unreached, and with cutoff >= 0 no distance beyond it. weights
- * holds one weight per edge, or per terminal on a graph with a terminal list.
+ * HUGE_VAL when unreached, and with cutoff >= 0 no distance beyond it; without
+ * edges only the sources are reached. weights holds one weight per edge, or per
+ * terminal on a graph with a terminal list.
  * The caller frees *distance_out. Returns 0, or -1 with MemoryError set.
  */
 PYGRAPHC_INTERNAL int shortest_path_distances(const GraphContext *graph, const double *weights,

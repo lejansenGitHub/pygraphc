@@ -105,6 +105,17 @@ These come from drawing graphs orthogonally with few crossings and bends, in lin
 - **Until then:** the caller converts with `edges.astype("int64")`.
 - **Checked:** 2026-12-29, d46cbf1.
 
+### A graph without edges has no adjacency, so every algorithm guards it
+
+- **Wrong:** `parse_graph_by_node_id` (`_core_src/conversion/parse.c`) and `py_parse_graph`
+  (`_core_src/entry_points/graph.c`) build no adjacency when a graph has no edges. So about a dozen entry points and
+  kernels each carry a `has_adjacency` special case, and each one can get its answer wrong: `bfs` and the
+  shortest path lengths left out their own source until the fix that added this entry.
+- **Possible fix:** always build the adjacency, with n + 1 zero offsets for a graph without edges, and drop the
+  guards.
+- **Until then:** each algorithm keeps its guard; `shortest_path_distances` skips its relaxation without edges.
+- **Checked:** 2027-01-01, db9f51d. Left out of that fix because an open pull request changes `parse.c`.
+
 ## Under evaluation
 
 Not known to be needed yet.

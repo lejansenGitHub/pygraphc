@@ -60,7 +60,7 @@ PyObject *py_bfs_ctx(PyObject *self, PyObject *args) {
     if (parse_mask(node_mask_obj, node_count, &node_mask, &node_mask_buffer) < 0) return NULL;
     if (refuse_excluded_source(node_mask, source) < 0) { release_mask(&node_mask_buffer); return NULL; }
 
-    if (!graph->has_adjacency) { release_mask(&node_mask_buffer); return PyList_New(0); }
+    if (!graph->has_adjacency) { release_mask(&node_mask_buffer); return Py_BuildValue("[O]", graph->node_ids.node_id_items[source]); }
 
     const uint8_t *edge_mask; Py_buffer edge_mask_buffer;
     if (parse_mask(edge_mask_obj, graph->node_ids.edges.edge_count, &edge_mask, &edge_mask_buffer) < 0) { release_mask(&node_mask_buffer); return NULL; }
