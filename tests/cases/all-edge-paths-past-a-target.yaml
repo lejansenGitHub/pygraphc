@@ -1,0 +1,9 @@
+function: all_edge_paths
+graph: path-of-three
+purpose: >-
+  A path ends at every target it reaches and goes on to the next. From 1, 101 reaches 2, and 101 and 102 reach 3.
+arguments:
+  source: 1
+  targets: [2, 3]
+expected:
+  paths: [[101], [101, 102]]

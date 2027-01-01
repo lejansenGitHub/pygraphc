@@ -1,0 +1,10 @@
+function: all_edge_paths
+graph: edge-and-self-loop
+purpose: >-
+  With self-loops ignored, no path walks the loop 102.
+arguments:
+  source: 2
+  targets: [1]
+  ignore_self_loops: true
+expected:
+  paths: [[101]]

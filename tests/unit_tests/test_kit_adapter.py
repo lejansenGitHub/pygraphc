@@ -64,6 +64,17 @@ def test_listing_gives_every_input_a_kind_and_every_result_part_a_kind() -> None
     }
     assert shortest_path["result"] == {"path": "sequence"}
     assert shortest_path["check"]
+    all_edge_paths = next(function for function in answer["functions"] if function["name"] == "all_edge_paths")
+    assert {entry["name"]: entry["kind"] for entry in all_edge_paths["inputs"]} == {
+        "source": "node",
+        "targets": "nodes",
+        "cutoff": "number",
+        "node_simple": "flag",
+        "ignore_self_loops": "flag",
+        "excluded_nodes": "nodes",
+        "excluded_edges": "edges",
+    }
+    assert all_edge_paths["result"] == {"paths": "sequences"}
 
 
 def test_run_answers_a_json_request_with_its_result() -> None:

@@ -1,0 +1,10 @@
+function: all_edge_paths
+graph: one-edge
+purpose: >-
+  An excluded source is refused.
+arguments:
+  source: 1
+  targets: [2]
+  excluded_nodes: [1]
+expected:
+  error: ValueError

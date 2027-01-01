@@ -46,10 +46,11 @@ def listing() -> dict[str, Any]:
 
 
 def input_listing(function: Function) -> list[dict[str, Any]]:
-    """The parameters of the function's signature, then the masks of the view where a form takes them."""
+    """The parameters of the function's signature but `self`, then the masks of the view where a form takes them."""
     parameters = [
         {"name": name, "kind": KIND_BY_PARAMETER[name], "optional": parameter.default is not inspect.Parameter.empty}
         for name, parameter in inspect.signature(function.signature_of).parameters.items()
+        if name != "self"
     ]
     if not any(form.takes_masks for form in function.forms):
         return parameters
@@ -119,6 +120,8 @@ def normalised(function: Function, result: Result) -> Result:
 def _normalised_part(kind: str, value: Any) -> Any:
     if kind == "groups":
         return sorted(sorted(group) for group in value)
+    if kind == "sequences":
+        return sorted(list(sequence) for sequence in value)
     if kind == "set":
         return sorted(value)
     if kind == "sequence":
@@ -171,7 +174,7 @@ def _renamed_value(kind: str, value: Any, new_id: Callable[[int], int]) -> Any:
         return new_id(value)
     if kind in ID_LIST_KINDS:
         return [new_id(item) for item in value]
-    if kind == "groups":
+    if kind in {"groups", "sequences"}:
         return [[new_id(member) for member in group] for group in value]
     if kind in KEYED_BY_ID_KINDS:
         return {new_id(int(key)): item for key, item in value.items()}

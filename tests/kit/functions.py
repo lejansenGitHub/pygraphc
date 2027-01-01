@@ -29,6 +29,8 @@ KIND_BY_PARAMETER = {
     "costs": "value_per_edge",
     "supplies": "value_per_node",
     "cutoff": "number",
+    "node_simple": "flag",
+    "ignore_self_loops": "flag",
 }
 """The kind of an input by its parameter name: set by the graph, on the graph, or independent of it."""
 MASK_INPUTS = {"excluded_nodes": "nodes", "excluded_edges": "edges"}
@@ -623,6 +625,34 @@ ECCENTRICITY = Function(
 )
 
 
+# --- all_edge_paths ---
+
+
+def _edge_paths_on(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    """Each path as the ids of its edges in the order walked."""
+    arguments = inputs.arguments
+    paths = graph.all_edge_paths(
+        arguments["source"],
+        arguments["targets"],
+        arguments.get("cutoff"),
+        node_simple=arguments.get("node_simple", False),
+        ignore_self_loops=arguments.get("ignore_self_loops", False),
+    )
+    return {"paths": [[inputs.edge_ids[edge_index] for edge_index in path] for path in paths]}
+
+
+ALL_EDGE_PATHS = Function(
+    name="all_edge_paths",
+    signature_of=Graph.all_edge_paths,
+    result={"paths": "sequences"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _edge_paths_on(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _edge_paths_on(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _edge_paths_on(inputs.graph(), inputs), takes_masks=False),
+    ),
+)
+
+
 FUNCTION_BY_NAME = {
     function.name: function
     for function in (
@@ -637,5 +667,6 @@ FUNCTION_BY_NAME = {
         SHORTEST_PATH_LENGTHS,
         MULTI_SOURCE_SHORTEST_PATH_LENGTHS,
         ECCENTRICITY,
+        ALL_EDGE_PATHS,
     )
 }
