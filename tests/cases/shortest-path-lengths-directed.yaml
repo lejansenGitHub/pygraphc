@@ -1,0 +1,9 @@
+function: shortest_path_lengths
+graph: directed-path-of-three
+purpose: >-
+  On a directed graph the ways follow the edges' direction. From 2, 3 is reached but 1 is not.
+arguments:
+  weights: {101: 1, 102: 1}
+  source: 2
+expected:
+  lengths: {2: 0, 3: 1}

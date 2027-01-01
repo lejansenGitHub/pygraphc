@@ -1,0 +1,10 @@
+function: shortest_path_lengths
+graph: one-edge
+purpose: >-
+  An excluded source is refused.
+arguments:
+  weights: {101: 1}
+  source: 1
+  excluded_nodes: [1]
+expected:
+  error: ValueError

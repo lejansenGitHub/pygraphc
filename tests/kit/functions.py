@@ -115,15 +115,18 @@ def _whole(expected: Result, _inputs: Inputs) -> Result:
 
 @dataclass(frozen=True)
 class Form:
-    """One way to call a function; `sees` is the part of the expected result it yields."""
+    """One way to call a function; `sees` is the part of the expected result it yields, and `directed` the only
+    direction of graph it runs on where it has one (a module function builds its graph in one direction).
+    """
 
     name: str
     call: Callable[[Inputs], Result]
     sees: Callable[[Result, Inputs], Result] = _whole
     takes_masks: bool = True
+    directed: bool | None = None
 
     def takes(self, inputs: Inputs) -> bool:
-        return self.takes_masks or not inputs.has_masks
+        return (self.takes_masks or not inputs.has_masks) and self.directed in {None, inputs.directed}
 
 
 @dataclass(frozen=True)
@@ -213,14 +216,16 @@ CONNECTED_COMPONENTS = Function(
             lambda inputs: _components(pygraphc.connected_components(inputs.node_ids, inputs.edges)),
             _nodes_only,
             takes_masks=False,
+            directed=False,
         ),
-        Form("module_flat_lists", _flat_lists, _nodes_only, takes_masks=False),
+        Form("module_flat_lists", _flat_lists, _nodes_only, takes_masks=False, directed=False),
         Form(
             "module_with_branch_ids",
             lambda inputs: _components_with_edges(
                 pygraphc.connected_components_with_branch_ids(inputs.node_ids, inputs.edges, inputs.edge_ids)
             ),
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
@@ -278,7 +283,7 @@ SHORTEST_PATH = Function(
         Form("by_edge_index", lambda inputs: _path_on(inputs.view_by_edge_index(), inputs)),
         Form("by_branch_id", lambda inputs: _path_on(inputs.view_by_branch_id(), inputs)),
         Form("graph", lambda inputs: _path_on(inputs.graph(), inputs), takes_masks=False),
-        Form("module", _path_by_module, takes_masks=False),
+        Form("module", _path_by_module, takes_masks=False, directed=False),
     ),
     check=_is_a_shortest_path,
 )
@@ -347,6 +352,7 @@ BRIDGES = Function(
             lambda inputs: _bridges_as_pairs(pygraphc.bridges(inputs.node_ids, inputs.edges)),
             _ends_only,
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
@@ -373,6 +379,7 @@ ARTICULATION_POINTS = Function(
             "module",
             lambda inputs: {"articulation_points": pygraphc.articulation_points(inputs.node_ids, inputs.edges)},
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
@@ -414,6 +421,7 @@ BICONNECTED_COMPONENTS = Function(
             lambda inputs: _components(pygraphc.biconnected_components(inputs.node_ids, inputs.edges)),
             _nodes_only,
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
@@ -432,6 +440,7 @@ TWO_EDGE_CONNECTED_COMPONENTS = Function(
             "module",
             lambda inputs: _components(pygraphc.two_edge_connected_components(inputs.node_ids, inputs.edges)),
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
@@ -477,7 +486,7 @@ MIN_COST_FLOW = Function(
         Form("by_edge_index", lambda inputs: _cheapest_flow(inputs.view_by_edge_index(), inputs)),
         Form("by_branch_id", lambda inputs: _cheapest_flow(inputs.view_by_branch_id(), inputs)),
         Form("graph", lambda inputs: _cheapest_flow(inputs.graph(), inputs), takes_masks=False),
-        Form("module", _cheapest_flow_by_module, takes_masks=False),
+        Form("module", _cheapest_flow_by_module, takes_masks=False, directed=True),
     ),
 )
 
@@ -520,9 +529,99 @@ PLANAR_EMBEDDING = Function(
             "module",
             lambda inputs: _planarity(pygraphc.planar_embedding(inputs.node_ids, inputs.edges), inputs),
             takes_masks=False,
+            directed=False,
         ),
     ),
 )
+
+# --- shortest_path_lengths, multi_source_shortest_path_lengths, eccentricity ---
+
+
+def _lengths_on(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    return {
+        "lengths": graph.shortest_path_lengths(
+            inputs.values_per_edge("weights"), arguments["source"], arguments.get("cutoff")
+        )
+    }
+
+
+def _lengths_by_module(inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    weights = inputs.values_per_edge("weights")
+    return {
+        "lengths": pygraphc.shortest_path_lengths(
+            inputs.node_ids, inputs.edges, weights, arguments["source"], arguments.get("cutoff")
+        )
+    }
+
+
+SHORTEST_PATH_LENGTHS = Function(
+    name="shortest_path_lengths",
+    signature_of=pygraphc.shortest_path_lengths,
+    result={"lengths": "values"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _lengths_on(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _lengths_on(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _lengths_on(inputs.graph(), inputs), takes_masks=False),
+        Form("module", _lengths_by_module, takes_masks=False, directed=False),
+    ),
+)
+
+
+def _lengths_from_sources_on(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    return {
+        "lengths": graph.multi_source_shortest_path_lengths(
+            inputs.values_per_edge("weights"), arguments["sources"], arguments.get("cutoff")
+        )
+    }
+
+
+def _lengths_from_sources_by_module(inputs: Inputs) -> Result:
+    arguments = inputs.arguments
+    weights = inputs.values_per_edge("weights")
+    return {
+        "lengths": pygraphc.multi_source_shortest_path_lengths(
+            inputs.node_ids, inputs.edges, weights, arguments["sources"], arguments.get("cutoff")
+        )
+    }
+
+
+MULTI_SOURCE_SHORTEST_PATH_LENGTHS = Function(
+    name="multi_source_shortest_path_lengths",
+    signature_of=pygraphc.multi_source_shortest_path_lengths,
+    result={"lengths": "values"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _lengths_from_sources_on(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _lengths_from_sources_on(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _lengths_from_sources_on(inputs.graph(), inputs), takes_masks=False),
+        Form("module", _lengths_from_sources_by_module, takes_masks=False, directed=False),
+    ),
+)
+
+
+def _eccentricity_on(graph: Graph[int, int] | GraphView[int, int], inputs: Inputs) -> Result:
+    return {"eccentricity": graph.eccentricity(inputs.values_per_edge("weights"), inputs.arguments["source"])}
+
+
+def _eccentricity_by_module(inputs: Inputs) -> Result:
+    weights = inputs.values_per_edge("weights")
+    return {"eccentricity": pygraphc.eccentricity(inputs.node_ids, inputs.edges, weights, inputs.arguments["source"])}
+
+
+ECCENTRICITY = Function(
+    name="eccentricity",
+    signature_of=pygraphc.eccentricity,
+    result={"eccentricity": "value"},
+    forms=(
+        Form("by_edge_index", lambda inputs: _eccentricity_on(inputs.view_by_edge_index(), inputs)),
+        Form("by_branch_id", lambda inputs: _eccentricity_on(inputs.view_by_branch_id(), inputs)),
+        Form("graph", lambda inputs: _eccentricity_on(inputs.graph(), inputs), takes_masks=False),
+        Form("module", _eccentricity_by_module, takes_masks=False, directed=False),
+    ),
+)
+
 
 FUNCTION_BY_NAME = {
     function.name: function
@@ -535,5 +634,8 @@ FUNCTION_BY_NAME = {
         TWO_EDGE_CONNECTED_COMPONENTS,
         MIN_COST_FLOW,
         PLANAR_EMBEDDING,
+        SHORTEST_PATH_LENGTHS,
+        MULTI_SOURCE_SHORTEST_PATH_LENGTHS,
+        ECCENTRICITY,
     )
 }

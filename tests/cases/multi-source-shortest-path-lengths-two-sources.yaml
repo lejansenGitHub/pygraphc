@@ -1,0 +1,9 @@
+function: multi_source_shortest_path_lengths
+graph: one-edge
+purpose: >-
+  Every source lies at 0, and a node's length is that from its nearest source. 1 and 2 are both sources.
+arguments:
+  weights: {101: 1}
+  sources: [1, 2]
+expected:
+  lengths: {1: 0, 2: 0}
