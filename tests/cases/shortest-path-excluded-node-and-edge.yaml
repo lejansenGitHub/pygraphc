@@ -1,0 +1,13 @@
+function: shortest_path
+graph: triangle
+purpose: >-
+  Excluded nodes and edges carry no path. 2 is excluded, which cuts the way through it, and 103 is excluded, which
+  cuts the direct edge, so no path leads from 1 to 3.
+arguments:
+  source: 1
+  target: 3
+  weights: {101: 1, 102: 1, 103: 5}
+  excluded_nodes: [2]
+  excluded_edges: [103]
+expected:
+  path: []

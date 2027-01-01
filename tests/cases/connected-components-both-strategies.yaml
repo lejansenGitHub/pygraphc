@@ -1,10 +1,11 @@
 function: connected_components
-graph: two-paths-and-eleven-lone-nodes
+graph: edge-over-a-node-path-and-ten-lone-nodes
 purpose: >-
   `connected_component(node)` is right by both of its strategies. A component of more than one member per eight nodes
   is collected by one pass over all labels, a smaller one by a byte scan for its label. Sixteen nodes is the least
-  number at which the scan has two members to collect: {4, 5} has two members, not more than sixteen divided by eight,
-  so it is scanned, and {1, 2, 3} has three, so it is collected by the pass. The eleven nodes without edges only make
-  sixteen; each of them is scanned as a single member.
+  number at which the scan has two members to collect: {1, 3} has two members, not more than sixteen divided by eight,
+  so it is scanned, and {4, 5, 6} has three, so it is collected by the pass. Between 1 and 3 lies 2 with a label of
+  its own, whose upper bytes and the label of 3 hold four zero bytes off the four-byte grid, which the scan must skip.
+  The ten nodes without edges only make sixteen.
 expected:
-  components: [[1, 2, 3, 101, 102], [4, 5, 103], [6], [7], [8], [9], [10], [11], [12], [13], [14], [15], [16]]
+  components: [[1, 3, 101], [2], [4, 5, 6, 102, 103], [7], [8], [9], [10], [11], [12], [13], [14], [15], [16]]
