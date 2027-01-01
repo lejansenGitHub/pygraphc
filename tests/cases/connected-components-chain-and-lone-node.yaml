@@ -1,0 +1,8 @@
+function: connected_components
+graph: path-of-three-and-lone-node
+purpose: >-
+  Nodes joined by a chain of edges share one component, and a node without edges is a component of its own. 1 and 3
+  are not neighbours, yet 2 joins them, so {1, 2, 3} is one component with both edges; 4 has no edge. Without 3 no
+  code that joins only direct neighbours would fail, without 4 no code that puts every node together.
+expected:
+  components: [[1, 2, 3, 101, 102], [4]]

@@ -1,0 +1,9 @@
+function: connected_components
+graph: one-edge
+purpose: >-
+  Excluding an edge removes it from connectivity and from the collected edges. 101 is the only edge and it is
+  excluded, so 1 and 2 are two components and neither collects 101.
+arguments:
+  excluded_edges: [101]
+expected:
+  components: [[1], [2]]

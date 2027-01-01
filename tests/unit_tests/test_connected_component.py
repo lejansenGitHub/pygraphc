@@ -2,15 +2,17 @@
 
 The accessor is checked against the ``connected_components`` generator on
 random multigraphs and masked views, and for its errors and the byte layout of
-its labels. The drawn cases (``cases/connected-components-*.yaml``) ask it for
-every node, a graph of one node and both of its strategies among them.
+its labels. The cases of the kit (``tests/cases/connected-components-*.yaml``) ask
+it for every node, a graph of one node and both of its strategies among them.
 """
 
 import random
 import sys
 
 import pytest
+from adapter import read_case
 
+import pygraphc
 from pygraphc import Graph
 
 SEED = 20260911
@@ -112,3 +114,22 @@ def test_connected_component_skips_hits_that_straddle_two_neighbouring_labels():
     assert straddling_hits > 0
     assert graph.connected_component(0) == {0, 256}
     assert graph.connected_component(256) == {0, 256}
+
+
+def test_both_strategies_case_still_reaches_both_strategies() -> None:
+    """The case for the two strategies of `connected_component` still has one component collected by each.
+
+    Which strategy collects a component hangs on `_LARGE_COMPONENT_SHARE`; if it changes, the case would stay green
+    while no longer reaching the scan of several members, so this fails instead and names the case to redraw.
+    """
+    # --- Input ---
+    case = read_case("connected-components-both-strategies")
+    node_ids = {node["id"] for node in case["graph"]["nodes"]}
+    most_scanned = len(node_ids) // pygraphc._LARGE_COMPONENT_SHARE
+
+    # --- Execution ---
+    sizes = sorted(len(set(group) & node_ids) for group in case["expected"]["components"])
+
+    # --- Assert ---
+    assert any(size > most_scanned for size in sizes), "no component is collected by the label pass"
+    assert any(1 < size <= most_scanned for size in sizes), "no component of several members is scanned"

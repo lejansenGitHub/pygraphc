@@ -1,0 +1,11 @@
+function: connected_components
+graph: lone-node-and-edge
+purpose: >-
+  The two masks hold together, neither drops the other. Node 1 and edge 101 are excluded. If the edge mask got lost,
+  101 would join 2 and 3; if the node mask got lost, 1 would be a component. So 2 and 3 stay apart, neither collects
+  101, and 1 is in no component.
+arguments:
+  excluded_edges: [101]
+  excluded_nodes: [1]
+expected:
+  components: [[2], [3]]

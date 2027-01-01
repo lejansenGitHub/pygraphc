@@ -1,0 +1,9 @@
+description: Three parallel edges from one node to another.
+directed: true
+nodes:
+  - {id: 1, x: 0, y: 0}
+  - {id: 2, x: 2, y: 0}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [1, 2]}
+  - {id: 103, terminals: [1, 2]}

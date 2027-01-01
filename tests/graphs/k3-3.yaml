@@ -1,0 +1,19 @@
+description: 'K3,3: three nodes each joined to each of three others.'
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 0}
+  - {id: 2, x: 0, y: 2}
+  - {id: 3, x: 0, y: 4}
+  - {id: 4, x: 4, y: 0}
+  - {id: 5, x: 4, y: 2}
+  - {id: 6, x: 4, y: 4}
+edges:
+  - {id: 101, terminals: [1, 4]}
+  - {id: 102, terminals: [1, 5]}
+  - {id: 103, terminals: [1, 6]}
+  - {id: 104, terminals: [2, 4]}
+  - {id: 105, terminals: [2, 5]}
+  - {id: 106, terminals: [2, 6]}
+  - {id: 107, terminals: [3, 4]}
+  - {id: 108, terminals: [3, 5]}
+  - {id: 109, terminals: [3, 6]}
