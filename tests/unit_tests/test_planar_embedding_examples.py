@@ -12,6 +12,9 @@ from pygraphc import PlanarEmbedding, planar_embedding
 
 CASES = {path.stem: path for path in sorted((Path(__file__).parent / "cases").glob("planar-*.yaml"))}
 
+NODE_ID_OFFSET = 1000
+"""Node id of a node: its index plus this, so a node id is never mistaken for an index."""
+
 Point = tuple[float, float]
 
 
@@ -21,11 +24,11 @@ def test_case(case_id: str) -> None:
     # --- Input ---
     case = yaml.safe_load(CASES[case_id].read_text())
     edges = case["graph"]["edges"]
-    node_index = {node["id"]: index for index, node in enumerate(case["graph"]["nodes"])}
+    node_id = {node["id"]: NODE_ID_OFFSET + index for index, node in enumerate(case["graph"]["nodes"])}
 
     # --- Execution ---
     embedding = planar_embedding(
-        list(node_index.values()), [(node_index[edge["from"]], node_index[edge["to"]]) for edge in edges]
+        list(node_id.values()), [(node_id[edge["from"]], node_id[edge["to"]]) for edge in edges]
     )
 
     # --- Assert ---

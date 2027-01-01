@@ -222,33 +222,6 @@ def test_incident_edge_indices_view_all_excluded(triangle):
 # ── bridges_with_branch_ids() on Graph ──
 
 
-def test_bridges_with_branch_ids_chain():
-    """Chain: every edge is a bridge."""
-    graph = Graph([0, 1, 2], [(0, 1), (1, 2)], branch_ids=[100, 200])
-    result = graph.bridges_with_branch_ids()
-    branch_ids_found = {branch_id for _, _, branch_id in result}
-    assert branch_ids_found == {100, 200}
-
-
-def test_bridges_with_branch_ids_triangle():
-    """Triangle: no bridges."""
-    graph = Graph([0, 1, 2], [(0, 1), (1, 2), (2, 0)], branch_ids=[100, 200, 300])
-    assert graph.bridges_with_branch_ids() == []
-
-
-def test_bridges_with_branch_ids_bridge_graph():
-    """Two triangles connected by a bridge."""
-    # (0-1-2-0) --bridge(2,3)-- (3-4-5-3)
-    nodes = [0, 1, 2, 3, 4, 5]
-    edges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3)]
-    branch_ids = [10, 20, 30, 40, 50, 60, 70]
-    graph = Graph(nodes, edges, branch_ids=branch_ids)
-    result = graph.bridges_with_branch_ids()
-    assert len(result) == 1
-    _, _, bridge_branch_id = result[0]
-    assert bridge_branch_id == 40  # edge (2,3)
-
-
 def test_bridges_with_branch_ids_raises_without_branch_ids():
     graph = Graph([0, 1], [(0, 1)])
     with pytest.raises(ValueError, match="no branch_ids"):
@@ -256,24 +229,6 @@ def test_bridges_with_branch_ids_raises_without_branch_ids():
 
 
 # ── bridges_with_branch_ids() on GraphView ──
-
-
-def test_bridges_with_branch_ids_view():
-    """Removing a triangle edge makes the other edges bridges."""
-    # Triangle + tail: 0-1-2-0, 2-3
-    nodes = [0, 1, 2, 3]
-    edges = [(0, 1), (1, 2), (2, 0), (2, 3)]
-    branch_ids = [10, 20, 30, 40]
-    graph = Graph(nodes, edges, branch_ids=branch_ids)
-
-    # Without mask: only edge (2,3) is a bridge
-    assert len(graph.bridges_with_branch_ids()) == 1
-
-    # Exclude edge (2,0) — now (0,1), (1,2), (2,3) are all bridges
-    view = graph.without_edges([2])
-    result = view.bridges_with_branch_ids()
-    branch_ids_found = {branch_id for _, _, branch_id in result}
-    assert branch_ids_found == {10, 20, 40}
 
 
 def test_bridges_with_branch_ids_view_raises_without_branch_ids():

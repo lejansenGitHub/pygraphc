@@ -55,46 +55,6 @@ def test_cc_isolated_nodes():
     assert comps == [{0}, {1}, {2}]
 
 
-# ── Bridges ──
-
-
-def test_bridges(bridge_graph):
-    b = bridge_graph.bridges()
-    normed = {(min(u, v), max(u, v)) for u, v in b}
-    assert normed == {(2, 3)}
-
-
-def test_bridges_none(triangle):
-    assert triangle.bridges() == []
-
-
-# ── Articulation Points ──
-
-
-def test_ap(bridge_graph):
-    ap = bridge_graph.articulation_points()
-    assert ap == {2, 3}
-
-
-def test_ap_none(triangle):
-    assert triangle.articulation_points() == set()
-
-
-# ── Biconnected Components ──
-
-
-def test_bcc(bridge_graph):
-    blocks = [frozenset(b) for b in bridge_graph.biconnected_components()]
-    assert frozenset({0, 1, 2}) in blocks
-    assert frozenset({3, 4, 5}) in blocks
-
-
-def test_bcc_triangle(triangle):
-    blocks = list(triangle.biconnected_components())
-    assert len(blocks) == 1
-    assert blocks[0] == {0, 1, 2}
-
-
 # ── BFS ──
 
 
@@ -162,16 +122,6 @@ def test_eccentricity(weighted_graph):
     g, w = weighted_graph
     e = g.eccentricity(w, 0)
     assert e == pytest.approx(4.0)  # 0->2 costs 4.0
-
-
-# ── Two-Edge-Connected Components ──
-
-
-def test_two_edge_cc(bridge_graph):
-    comps = sorted(bridge_graph.two_edge_connected_components(), key=min)
-    normed = [frozenset(c) for c in comps]
-    assert frozenset({0, 1, 2}) in normed
-    assert frozenset({3, 4, 5}) in normed
 
 
 # ── Nodes on Simple Paths ──

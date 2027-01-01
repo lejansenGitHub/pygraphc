@@ -1,0 +1,18 @@
+id: blocks-self-loop-and-lone-node
+title: A self-loop and a lone node lie in no block
+category: unit_tests
+description: >-
+  Purpose: a block needs an edge between two nodes. The lone node a and the loop e2 lie in no block, so e2 gets no
+  label. a is listed first, so the block is found by a second search, from b; the loop sits at c, which that search
+  reaches through e1, so the loop is met while the block of e1 is still open.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+  edges:
+    - {id: e1, from: b, to: c}
+    - {id: e2, from: c, to: c}
+expected:
+  blocks: [{b, c, e1}]

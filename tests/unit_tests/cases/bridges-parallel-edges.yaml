@@ -1,0 +1,20 @@
+id: bridges-parallel-edges
+title: Parallel edges are no bridge, the edges beside them are
+category: unit_tests
+description: >-
+  Purpose: an edge is told from its parallel copy. e2 and e3 both join b and c, so neither is a bridge; e1 and e4
+  are, though each meets a node with two edges to the same neighbor.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+expected:
+  bridges: {e1, e4}

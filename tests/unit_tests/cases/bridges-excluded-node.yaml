@@ -1,0 +1,27 @@
+id: bridges-excluded-node
+title: An edge at an excluded node is no bridge
+category: unit_tests
+description: >-
+  Purpose: an edge at an excluded node joins nothing. Without c, e2, e3 and e4 are gone, e1 is the only way between a
+  and b, and d's triangle has no bridge.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 0, y: 2}
+    - {id: c, x: 1.5, y: 1}
+    - {id: d, x: 3, y: 1}
+    - {id: e, x: 4.5, y: 2}
+    - {id: f, x: 4.5, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: c, to: d}
+    - {id: e5, from: d, to: e}
+    - {id: e6, from: e, to: f}
+    - {id: e7, from: f, to: d}
+arguments:
+  excluded_nodes: {c}
+expected:
+  bridges: {e1}

@@ -18,6 +18,9 @@ from pygraphc import min_cost_flow
 
 CASES = {path.stem: path for path in sorted((Path(__file__).parent / "cases").glob("min-cost-flow-*.yaml"))}
 
+NODE_ID_OFFSET = 1000
+"""Node id of a node: its index plus this, so a node id is never mistaken for an index."""
+
 
 @pytest.mark.parametrize("case_id", list(CASES))
 def test_case(case_id: str) -> None:
@@ -25,12 +28,12 @@ def test_case(case_id: str) -> None:
     # --- Input ---
     case = yaml.safe_load(CASES[case_id].read_text())
     nodes, edges = case["graph"]["nodes"], case["graph"]["edges"]
-    node_index = {node["id"]: index for index, node in enumerate(nodes)}
+    node_id = {node["id"]: NODE_ID_OFFSET + index for index, node in enumerate(nodes)}
 
     # --- Execution ---
     result = min_cost_flow(
-        list(node_index.values()),
-        [(node_index[edge["from"]], node_index[edge["to"]]) for edge in edges],
+        list(node_id.values()),
+        [(node_id[edge["from"]], node_id[edge["to"]]) for edge in edges],
         capacities=[edge["capacity"] for edge in edges],
         costs=[edge["cost"] for edge in edges],
         supplies=[node["supply"] for node in nodes],

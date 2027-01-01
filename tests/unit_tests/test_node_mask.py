@@ -55,27 +55,6 @@ def test_cc_exclude_nonexistent_node(chain):
     assert comps == [{1, 2, 3, 4, 5}]
 
 
-# ── Bridges ──
-
-
-def test_bridges_with_node_excluded(bridge_graph):
-    """Excluding node 3 means bridge (2,3) disappears."""
-    view = bridge_graph.without_nodes([3])
-    bridge_list = view.bridges()
-    bridge_set = {(min(u, v), max(u, v)) for u, v in bridge_list}
-    assert (2, 3) not in bridge_set
-
-
-# ── Articulation points ──
-
-
-def test_ap_with_node_excluded(bridge_graph):
-    """Excluding node 2 removes it from AP set."""
-    view = bridge_graph.without_nodes([2])
-    aps = view.articulation_points()
-    assert 2 not in aps
-
-
 # ── BFS ──
 
 
@@ -160,15 +139,3 @@ def test_chain_without_nodes_then_edges(chain):
     assert {1} in comps
     assert {2} in comps
     assert {4, 5} in comps
-
-
-# ── Biconnected components ──
-
-
-def test_bcc_with_node_excluded(bridge_graph):
-    view = bridge_graph.without_nodes([2])
-    bccs = list(view.biconnected_components())
-    # Node 2 excluded: nodes 0,1 are connected only via edges through 2 which is masked
-    # Left side: only edge 0-1 remains. Right side: 3-4-5-3 triangle
-    node_sets = [frozenset(b) for b in bccs]
-    assert frozenset({3, 4, 5}) in node_sets

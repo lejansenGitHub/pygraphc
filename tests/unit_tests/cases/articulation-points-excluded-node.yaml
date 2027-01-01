@@ -1,0 +1,27 @@
+id: articulation-points-excluded-node
+title: An excluded node is no articulation point
+category: unit_tests
+description: >-
+  Purpose: an excluded node is in no result and its edges join nothing. Without c, a and b are joined by e1
+  alone and d's triangle is apart from them, so no node separates others.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 0, y: 2}
+    - {id: c, x: 1.5, y: 1}
+    - {id: d, x: 3, y: 1}
+    - {id: e, x: 4.5, y: 2}
+    - {id: f, x: 4.5, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: a}
+    - {id: e4, from: c, to: d}
+    - {id: e5, from: d, to: e}
+    - {id: e6, from: e, to: f}
+    - {id: e7, from: f, to: d}
+arguments:
+  excluded_nodes: {c}
+expected:
+  articulation_points: {}

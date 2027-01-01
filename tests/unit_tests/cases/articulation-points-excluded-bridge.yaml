@@ -1,0 +1,22 @@
+id: articulation-points-excluded-bridge
+title: Without the bridge its end separates nothing
+category: unit_tests
+description: >-
+  Purpose: an excluded edge joins nothing that a node could separate. Without e1, b no longer leads to a, so only c,
+  the way to d, is an articulation point; it is found by a second search, as a is alone.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+arguments:
+  excluded_edges: {e1}
+expected:
+  articulation_points: {c}

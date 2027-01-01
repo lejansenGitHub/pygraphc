@@ -1,0 +1,20 @@
+id: two-edge-connected-components-parallel-edges
+title: Parallel edges keep their ends in one component
+category: unit_tests
+description: >-
+  Purpose: removing one of two parallel edges separates nothing. b and c stay joined by the other; removing e1 or e4
+  cuts off a or d.
+directed: false
+graph:
+  nodes:
+    - {id: a, x: 0, y: 0}
+    - {id: b, x: 2, y: 0}
+    - {id: c, x: 4, y: 0}
+    - {id: d, x: 6, y: 0}
+  edges:
+    - {id: e1, from: a, to: b}
+    - {id: e2, from: b, to: c}
+    - {id: e3, from: c, to: b}
+    - {id: e4, from: c, to: d}
+expected:
+  two_edge_connected_components: [{a}, {b, c}, {d}]
