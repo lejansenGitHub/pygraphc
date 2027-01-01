@@ -1,0 +1,13 @@
+description: Two parallel edges from a node to a second, an edge on to a third, and a detour through a fourth.
+directed: false
+nodes:
+  - {id: 1, x: 0, y: 1}
+  - {id: 2, x: 2, y: 0}
+  - {id: 3, x: 4, y: 1}
+  - {id: 4, x: 2, y: 2}
+edges:
+  - {id: 101, terminals: [1, 2]}
+  - {id: 102, terminals: [1, 2]}
+  - {id: 103, terminals: [2, 3]}
+  - {id: 104, terminals: [1, 4]}
+  - {id: 105, terminals: [4, 3]}

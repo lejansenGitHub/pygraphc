@@ -81,10 +81,10 @@ def test_run_answers_a_json_request_with_its_result() -> None:
 def test_run_answers_with_the_result() -> None:
     """A request gets the result of the function, and nothing else."""
     # --- Execution ---
-    answer = _answer("run", read_case("connected-components-excluded-node"))
+    answer = _answer("run", read_case("connected-components-parallel-edges"))
 
     # --- Assert ---
-    assert answer == {"result": {"components": [[1, 101], [3, 102]]}}
+    assert answer == {"result": {"components": [[1, 2, 101, 102]]}}
 
 
 @pytest.mark.parametrize(

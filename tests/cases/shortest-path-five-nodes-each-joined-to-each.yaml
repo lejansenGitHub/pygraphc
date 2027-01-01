@@ -1,0 +1,12 @@
+function: shortest_path
+graph: k5
+purpose: >-
+  Only the way through 2 and 5 is shortest. It weighs three; the direct edge 102 weighs five and every other way at
+  least four. A search that stops where its two halves first meet, counts edges instead of weights, or takes nodes
+  from its heap in the wrong order ends on a longer way.
+arguments:
+  source: 1
+  target: 3
+  weights: {101: 1, 102: 5, 103: 2, 104: 4, 105: 3, 106: 1, 107: 1, 108: 2, 109: 1, 110: 3}
+expected:
+  path: [1, 2, 5, 3]

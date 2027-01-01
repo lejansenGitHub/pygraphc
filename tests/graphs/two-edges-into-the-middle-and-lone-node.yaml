@@ -1,4 +1,4 @@
-description: Three nodes in a row and a fourth node without edges.
+description: Three nodes in a row, both edges ending at the middle one, and a fourth node without edges.
 directed: false
 nodes:
   - {id: 1, x: 0, y: 0}
@@ -7,4 +7,4 @@ nodes:
   - {id: 4, x: 6, y: 0}
 edges:
   - {id: 101, terminals: [1, 2]}
-  - {id: 102, terminals: [2, 3]}
+  - {id: 102, terminals: [3, 2]}
