@@ -1,7 +1,7 @@
 description: 'K5: five nodes, each joined to every other.'
 directed: false
 nodes:
-  - {id: 1, x: 2.0, y: 0.0}
+  - {id: 1, x: 2, y: 0}
   - {id: 2, x: 3.9, y: 1.38}
   - {id: 3, x: 3.18, y: 3.62}
   - {id: 4, x: 0.82, y: 3.62}

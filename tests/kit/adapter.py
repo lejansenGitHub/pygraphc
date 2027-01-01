@@ -192,13 +192,22 @@ def _flow(value: Any) -> str:
 
 
 def graph_text(graph: dict[str, Any]) -> str:
-    """A graph file: description, directed, then one line per node and per edge."""
+    """A graph file: description, directed, then one line per node and per edge, without empty fields."""
     lines = [f"description: {_flow(graph['description'])}", f"directed: {_flow(bool(graph.get('directed')))}"]
     for key in ("nodes", "edges"):
         elements = graph[key]
         lines.append(f"{key}:" + ("" if elements else " []"))
-        lines.extend(f"  - {_flow(element)}" for element in elements)
+        lines.extend(f"  - {_flow(_element(element))}" for element in elements)
     return "\n".join(lines) + "\n"
+
+
+def _element(element: Mapping[str, Any]) -> dict[str, Any]:
+    """A node or edge without its empty fields, whole numbers written without a fraction."""
+    return {
+        key: int(value) if isinstance(value, float) and value.is_integer() else value
+        for key, value in element.items()
+        if value is not None
+    }
 
 
 def case_text(case: dict[str, Any]) -> str:
