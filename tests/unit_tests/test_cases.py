@@ -2,10 +2,10 @@
 
 A case names a function of the kit, a graph of `tests/graphs/` and the expected result; the adapter in `tests/kit/`
 runs it. Neither the ids nor the order of the lists nor the order of an undirected edge's ends may change a result.
-The renumbered run gives every id a new number beyond all indices, in reverse order, so code that returns an index for
-an id or sorts by id fails. The relisted runs turn the lists until each node and each edge has come first, so code
-that depends on where it starts fails. The run with swapped ends names every undirected edge from its other end, so
-code that follows an edge one way only fails. A case whose kept edge has an excluded end depends on multi-terminal
+The renumbered run makes every id negative, -1 among them, so code that returns an index for an id, sorts by id or
+takes -1 for a missing one fails. The relisted runs turn the lists until each node and each edge has come first, so
+code that depends on where it starts fails. The run with swapped ends names every undirected edge from its other end,
+so code that follows an edge one way only fails. A case whose kept edge has an excluded end depends on multi-terminal
 edge cases 1 and 2 of the README and carries the marker `multi_terminal_edge_case`.
 """
 
@@ -27,7 +27,7 @@ def _marks(case_name: str) -> list[pytest.MarkDecorator]:
 
 
 def _renumbered(case: dict[str, Any]) -> dict[str, Any]:
-    return renamed(case, lambda node_or_edge_id: 2000 - node_or_edge_id)
+    return renamed(case, lambda node_or_edge_id: -node_or_edge_id)
 
 
 def _ends_swapped(edge: dict[str, Any]) -> dict[str, Any]:

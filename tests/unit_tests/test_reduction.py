@@ -140,7 +140,7 @@ def test_multigraph_rejects_bool_node_ids():
 
 
 def test_multigraph_rejects_negative_node_ids():
-    """The C tier treats negative ids as missing and reports an unrelated unknown-node error."""
+    """Node ids of a reduction are at least 0."""
     with pytest.raises(ValueError, match="non-negative, got -1"):
         MultiGraph([-1, 2], {})
 

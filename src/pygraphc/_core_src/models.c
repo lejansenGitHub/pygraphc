@@ -20,7 +20,7 @@ int intmap_init(IntMap *map, int expected_count) {
         PyErr_NoMemory();
         return -1;
     }
-    memset(map->keys, 0xFF, (size_t)capacity * sizeof(long)); /* -1 = empty sentinel */
+    memset(map->values, 0xFF, (size_t)capacity * sizeof(int)); /* -1 = empty slot */
     return 0;
 }
 

@@ -7,7 +7,7 @@ quotient with edge identity, lift with a fixed combination order, the fixpoint
 reduction with series-parallel provenance, the tree folds and scenario
 application.
 
-Node ids are non-negative integers because the C tier interns them. Edge ids
+Node ids are non-negative integers. Edge ids
 are opaque hashable values and every edge keeps its identity through every
 operation. Every operation is deterministic: ties are broken by id order,
 never by hash order. Self-loops take part in no move and leave with their node.
@@ -81,7 +81,7 @@ def _order_key(value: object) -> tuple[int, str, int | str]:
 
 
 def _check_node_ids(node_ids: Iterable[int]) -> None:
-    """Node ids must be non-negative ints (``bool`` excluded) so the C tier can intern them.
+    """Node ids must be non-negative ints (``bool`` excluded).
 
     A wrong type raises ``TypeError``, a negative id ``ValueError``.
     """
