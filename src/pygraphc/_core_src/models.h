@@ -33,6 +33,7 @@ PYGRAPHC_INTERNAL void free_edges(EdgeList *edges);
 
 /* ── Integer hash map (open addressing, power-of-2) ── */
 
+/* Any key is allowed, -1 too. Values are at least 0: -1 marks an empty slot. */
 typedef struct {
     long *keys;
     int *values;
@@ -45,7 +46,7 @@ PYGRAPHC_INTERNAL void intmap_free(IntMap *map);
 
 static inline void intmap_put(IntMap *map, long key, int value) {
     int slot = (int)((unsigned long)key & (unsigned long)map->capacity_mask);
-    while (map->keys[slot] != -1) {
+    while (map->values[slot] != -1) {
         if (map->keys[slot] == key) { map->values[slot] = value; return; }
         slot = (slot + 1) & map->capacity_mask;
     }
@@ -55,7 +56,7 @@ static inline void intmap_put(IntMap *map, long key, int value) {
 
 static inline int intmap_get(IntMap *map, long key) {
     int slot = (int)((unsigned long)key & (unsigned long)map->capacity_mask);
-    while (map->keys[slot] != -1) {
+    while (map->values[slot] != -1) {
         if (map->keys[slot] == key) return map->values[slot];
         slot = (slot + 1) & map->capacity_mask;
     }

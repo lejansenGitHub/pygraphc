@@ -328,6 +328,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `bench_remapped_overhead.py`).
 
 ### Fixed
+- The node id -1 works like any other. An edge at it raised "edge references
+  unknown node ID" and a search from it "source not in node_ids", as the id map
+  took the key -1 for an empty slot.
 - The path searches `shortest_path`, `shortest_path_lengths`,
   `multi_source_shortest_path_lengths` and `eccentricity` raise `ValueError` on a
   negative or NaN weight, in every form, naming the first such edge, whatever the
