@@ -1,0 +1,6 @@
+function: connected_components
+graph: two-nodes
+purpose: >-
+  Most simple case of two connected components
+expected:
+  components: [[1], [2]]
