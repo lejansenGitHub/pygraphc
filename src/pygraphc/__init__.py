@@ -1705,6 +1705,20 @@ class Graph(Generic[NodeIdT, BranchIdT]):
         return {member for member in members if not isinstance(member, _Multi_terminalEdgeMember)}
 
 
+def _require_edge_index(edge_index: int, edge_count: int) -> None:
+    """Refuse an index without an edge; a negative one does not count from the end."""
+    if not 0 <= edge_index < edge_count:
+        raise IndexError(f"there is no edge {edge_index}, the edge count is {edge_count}")  # noqa: TRY003 — the index is the message
+
+
+def _exclude_edges(excluded_edges: bytearray, edge_indices: Collection[int]) -> None:
+    """Mark the edges in the mask, one byte per edge."""
+    edge_count = len(excluded_edges)
+    for edge_index in edge_indices:
+        _require_edge_index(edge_index, edge_count)
+        excluded_edges[edge_index] = 1
+
+
 class GraphView(Generic[NodeIdT, BranchIdT]):
     """Lightweight view of a Graph with excluded edges and/or nodes.
 
@@ -1728,8 +1742,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
     ) -> None:
         self._graph = graph
         self._excluded_edges = bytearray(graph.edge_count)
-        for idx in excluded_edge_indices:
-            self._excluded_edges[idx] = 1
+        _exclude_edges(self._excluded_edges, excluded_edge_indices)
         self._rebuilt_graph: Graph[NodeIdT, BranchIdT] | None = None
         self._excluded_nodes: bytearray | None = None
         self._excluded_terminals: bytearray | None = None
@@ -1884,8 +1897,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
     ) -> GraphView[NodeIdT, BranchIdT]:
         """Create a new view also excluding the given edges."""
         new_excluded_edges = bytearray(self._excluded_edges)
-        for idx in edge_indices:
-            new_excluded_edges[idx] = 1
+        _exclude_edges(new_excluded_edges, edge_indices)
         view = object.__new__(GraphView)
         view._graph = self._graph
         view._excluded_edges = new_excluded_edges
@@ -1905,6 +1917,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
             view._excluded_terminals if view._excluded_terminals is not None else bytearray(self._graph.terminal_count)
         )
         for edge_index, terminal_index in terminals:
+            _require_edge_index(edge_index, self._graph.edge_count)
             edge_terminals = self._graph._terminals_of(edge_index)
             if not 0 <= terminal_index < len(edge_terminals):
                 raise IndexError(f"edge {edge_index} has no terminal {terminal_index}")  # noqa: TRY003 — the indices are the message
@@ -2086,6 +2099,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
         directed = self._graph._directed
         moved_terminal_indices_by_edge_index: dict[int, set[int]] = {}
         for edge_index in edge_indices_to_new_node:
+            _require_edge_index(edge_index, len(edges))
             terminal_node_ids = _terminal_node_ids_of(edges[edge_index], directed=directed)
             terminal_indices_at_node = {
                 terminal_index
@@ -2096,6 +2110,7 @@ class GraphView(Generic[NodeIdT, BranchIdT]):
                 raise ValueError(f"edge {edge_index} {edges[edge_index]} is not incident to node {node_id}")  # noqa: TRY003
             moved_terminal_indices_by_edge_index.setdefault(edge_index, set()).update(terminal_indices_at_node)
         for edge_index, terminal_index in terminals_to_new_node:
+            _require_edge_index(edge_index, len(edges))
             terminal_node_ids = _terminal_node_ids_of(edges[edge_index], directed=directed)
             if not 0 <= terminal_index < len(terminal_node_ids):
                 raise IndexError(f"edge {edge_index} has no terminal {terminal_index}")  # noqa: TRY003 — the indices are the message
@@ -2370,6 +2385,7 @@ def for_each_edge_excluded(
     excluded_edges = bytearray(graph.edge_count)
     indices = edge_indices if edge_indices is not None else range(graph.edge_count)
     for idx in indices:
+        _require_edge_index(idx, graph.edge_count)
         excluded_edges[idx] = 1
         view = GraphView._from_excluded_edges(graph, excluded_edges)
         result = getattr(view, algorithm)(**algorithm_kwargs)

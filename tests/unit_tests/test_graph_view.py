@@ -947,3 +947,26 @@ def test_graph_without_branches_raises_without_branch_ids():
     graph = Graph([1, 2], [(1, 2)])
     with pytest.raises(ValueError, match="no branch_ids"):
         graph.without_branches([100])
+
+
+@pytest.mark.parametrize("edge_index", [-1, 1])
+@pytest.mark.parametrize(
+    "take_edge_index",
+    [
+        lambda graph, edge_index: graph.without_edges([edge_index]),
+        lambda graph, edge_index: graph.without_edges([]).without_edges([edge_index]),
+        lambda graph, edge_index: graph.without_terminals([(edge_index, 0)]),
+        lambda graph, edge_index: graph.split_node(1, 3, [edge_index]),
+        lambda graph, edge_index: graph.split_node(1, 3, terminals_to_new_node=[(edge_index, 0)]),
+        lambda graph, edge_index: list(for_each_edge_excluded(graph, "bridges", [edge_index])),
+    ],
+    ids=["graph_edges", "view_edges", "terminals", "split_edges", "split_terminals", "for_each"],
+)
+def test_an_edge_index_without_an_edge_is_refused(take_edge_index, edge_index):
+    """A negative index does not count from the end."""
+    # --- Input ---
+    graph = Graph([1, 2], [(1, 2)])
+
+    # --- Execute and assert ---
+    with pytest.raises(IndexError, match=f"there is no edge {edge_index}, the edge count is 1"):
+        take_edge_index(graph, edge_index)
